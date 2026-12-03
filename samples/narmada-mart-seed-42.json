@@ -1,0 +1,666 @@
+{
+  "id": "2ad58d9d-1832-484f-b468-6a70f3401684",
+  "generatedAt": "2026-12-03T15:24:33.131Z",
+  "codebaseId": "narmada-mart",
+  "codebaseName": "Narmada Mart",
+  "seed": 42,
+  "count": 4,
+  "llm": {
+    "mode": "template",
+    "model": null,
+    "note": "Prompts were rendered from the spec. No model was called."
+  },
+  "repeatability": {
+    "canonicalHash": "09eaa1aa0d03584512e491ab4f10d54893241f504c321e0363fc20736dc58057",
+    "secondHash": "09eaa1aa0d03584512e491ab4f10d54893241f504c321e0363fc20736dc58057",
+    "match": true
+  },
+  "variation": {
+    "taskCount": 4,
+    "uniqueFamilies": 4,
+    "uniqueTaskIds": 4,
+    "parameterisedTasks": 4,
+    "sameFamilyNextSeedDiffers": true
+  },
+  "validation": {
+    "referenceAccepted": 4,
+    "mutantRejected": 4,
+    "total": 4
+  },
+  "tasks": [
+    {
+      "id": "0f0382c8b903e428",
+      "seed": 2988925924,
+      "family": "discount-code",
+      "familyTitle": "Discount codes",
+      "difficulty": "intro",
+      "title": "Add 5% discount code HARVEST to Narmada Mart",
+      "summary": "Checkout already computes an integer-paise subtotal. Add a discount quote that honours code HARVEST, the minimum basket, and the expiry date.",
+      "variation": "parameters",
+      "requirements": [
+        "R1. If subtotalPaise is not a non-negative integer, return { discountPaise: 0, totalPaise: 0, reason: \"INVALID_SUBTOTAL\" }.",
+        "R2. If now is not a string whose first 10 characters are a date, return { discountPaise: 0, totalPaise: subtotalPaise, reason: \"INVALID_DATE\" }.",
+        "R3. If code is null or blank after trim, return { discountPaise: 0, totalPaise: subtotalPaise, reason: \"NO_CODE\" }.",
+        "R4. Compare the trimmed code to \"HARVEST\" with case-insensitive matching. Any other code returns { discountPaise: 0, totalPaise: subtotalPaise, reason: \"UNKNOWN_CODE\" }.",
+        "R5. The code is valid through 2027-01-05 inclusive. If now.slice(0, 10) is strictly greater than \"2027-01-05\", return { discountPaise: 0, totalPaise: subtotalPaise, reason: \"EXPIRED\" }.",
+        "R6. If subtotalPaise is less than 8000, return { discountPaise: 0, totalPaise: subtotalPaise, reason: \"MIN_SUBTOTAL\" }.",
+        "R7. Otherwise the discount is 5% of subtotalPaise, rounded down with Math.floor(subtotalPaise * 5 / 100). There is no cap besides the subtotal itself. It cannot exceed subtotalPaise. Return { discountPaise, totalPaise: subtotalPaise - discountPaise, reason: \"APPLIED\" }.",
+        "R8. Apply the checks in the order R1, R2, R3, R4, R5, R6, R7."
+      ],
+      "touchpoints": [
+        "src/pricing.js",
+        "src/catalog.js"
+      ],
+      "exportName": "quoteDiscount",
+      "solutionFilename": "discount.js",
+      "signature": "quoteDiscount({ code, subtotalPaise, now })",
+      "prompt": "# Add 5% discount code HARVEST to Narmada Mart\n\nRepository: Narmada Mart (fictional demo data).\n\nCheckout already computes an integer-paise subtotal. Add a discount quote that honours code HARVEST, the minimum basket, and the expiry date.\n\nAdd `discount.js` under `src/`. Do not modify the existing files.\nExport `quoteDiscount` with this call shape:\n\n```js\nquoteDiscount({ code, subtotalPaise, now })\n```\n\n## Rules\n\nR1. If subtotalPaise is not a non-negative integer, return { discountPaise: 0, totalPaise: 0, reason: \"INVALID_SUBTOTAL\" }.\nR2. If now is not a string whose first 10 characters are a date, return { discountPaise: 0, totalPaise: subtotalPaise, reason: \"INVALID_DATE\" }.\nR3. If code is null or blank after trim, return { discountPaise: 0, totalPaise: subtotalPaise, reason: \"NO_CODE\" }.\nR4. Compare the trimmed code to \"HARVEST\" with case-insensitive matching. Any other code returns { discountPaise: 0, totalPaise: subtotalPaise, reason: \"UNKNOWN_CODE\" }.\nR5. The code is valid through 2027-01-05 inclusive. If now.slice(0, 10) is strictly greater than \"2027-01-05\", return { discountPaise: 0, totalPaise: subtotalPaise, reason: \"EXPIRED\" }.\nR6. If subtotalPaise is less than 8000, return { discountPaise: 0, totalPaise: subtotalPaise, reason: \"MIN_SUBTOTAL\" }.\nR7. Otherwise the discount is 5% of subtotalPaise, rounded down with Math.floor(subtotalPaise * 5 / 100). There is no cap besides the subtotal itself. It cannot exceed subtotalPaise. Return { discountPaise, totalPaise: subtotalPaise - discountPaise, reason: \"APPLIED\" }.\nR8. Apply the checks in the order R1, R2, R3, R4, R5, R6, R7.\n\n## Existing code\n\n### Existing file: src/pricing.js\n\n```js\n/**\n * Cart math for the fictional Narmada Mart checkout.\n * Money is integer paise. Callers must not pass rupee floats.\n */\n\nexport function lineTotal(item) {\n  if (!item || !Number.isInteger(item.unitPricePaise) || item.unitPricePaise < 0) {\n    throw new Error(\"unitPricePaise must be a non-negative integer\");\n  }\n  if (!Number.isInteger(item.qty) || item.qty < 0) {\n    throw new Error(\"qty must be a non-negative integer\");\n  }\n  return item.unitPricePaise * item.qty;\n}\n\nexport function subtotal(items) {\n  if (!Array.isArray(items)) {\n    throw new Error(\"items must be an array\");\n  }\n  return items.reduce((sum, item) => sum + lineTotal(item), 0);\n}\n```\n\n### Existing file: src/catalog.js\n\n```js\n/** Fictional catalogue. Prices are integer paise. */\nexport const products = [\n  { sku: \"NM-TEA\", name: \"Sahyadri dust tea 500g\", unitPricePaise: 4500 },\n  { sku: \"NM-JOWAR\", name: \"Jowar flour 1kg\", unitPricePaise: 6200 },\n  { sku: \"NM-MILK\", name: \"Toned milk 1L\", unitPricePaise: 5400 },\n  { sku: \"NM-DAL\", name: \"Toor dal 1kg\", unitPricePaise: 14800 },\n  { sku: \"NM-OIL\", name: \"Groundnut oil 1L\", unitPricePaise: 21500 },\n];\n```\n\n## Public examples\n\nThese examples are also executed as tests. Further tests are hidden. They follow the same rules, including invalid input and boundaries.\n\nExample 1 (blank code)\ninput: {\"code\":\"  \",\"subtotalPaise\":31456,\"now\":\"2027-01-02\"}\noutput: {\"discountPaise\":0,\"totalPaise\":31456,\"reason\":\"NO_CODE\"}\n\nExample 2 (accepted code before expiry)\ninput: {\"code\":\"harvest\",\"subtotalPaise\":31456,\"now\":\"2027-01-02\"}\noutput: {\"discountPaise\":1572,\"totalPaise\":29884,\"reason\":\"APPLIED\"}\n\n## Notes\n\n- Money is integer paise. Do not convert to rupees.\n- Dates are zero-padded `YYYY-MM-DD` and compare correctly as strings.\n- Timestamps, where used, are `YYYY-MM-DDTHH:mm:ssZ` and compare correctly as strings.\n- Return a plain object. Follow the reason codes exactly.\n- The evaluator loads your file from `src/discount.js` and imports existing modules from `src/` as well.\n",
+      "referenceSource": "// Reference solution. Hidden from the model under test.\nexport function quoteDiscount({ code, subtotalPaise, now }) {\n  const CODE = \"HARVEST\";\n  const KIND = \"percent\";\n  const PERCENT = 5;\n  const FLAT_PAISE = 20000;\n  const MIN_SUBTOTAL_PAISE = 8000;\n  const EXPIRES_ON = \"2027-01-05\";\n  const CAP_PAISE = null;\n  const MUTANT_SKIP_EXPIRY = false;\n\n  if (!Number.isInteger(subtotalPaise) || subtotalPaise < 0) {\n    return { discountPaise: 0, totalPaise: 0, reason: \"INVALID_SUBTOTAL\" };\n  }\n  if (typeof now !== \"string\" || !/^\\d{4}-\\d{2}-\\d{2}/.test(now)) {\n    return { discountPaise: 0, totalPaise: subtotalPaise, reason: \"INVALID_DATE\" };\n  }\n  if (code == null || String(code).trim() === \"\") {\n    return { discountPaise: 0, totalPaise: subtotalPaise, reason: \"NO_CODE\" };\n  }\n  if (String(code).trim().toLowerCase() !== String(CODE).toLowerCase()) {\n    return { discountPaise: 0, totalPaise: subtotalPaise, reason: \"UNKNOWN_CODE\" };\n  }\n  const day = now.slice(0, 10);\n  if (!MUTANT_SKIP_EXPIRY && day > EXPIRES_ON) {\n    return { discountPaise: 0, totalPaise: subtotalPaise, reason: \"EXPIRED\" };\n  }\n  if (subtotalPaise < MIN_SUBTOTAL_PAISE) {\n    return { discountPaise: 0, totalPaise: subtotalPaise, reason: \"MIN_SUBTOTAL\" };\n  }\n  let discount = KIND === \"percent\" ? Math.floor((subtotalPaise * PERCENT) / 100) : FLAT_PAISE;\n  if (CAP_PAISE != null) discount = Math.min(discount, CAP_PAISE);\n  discount = Math.min(Math.max(discount, 0), subtotalPaise);\n  return { discountPaise: discount, totalPaise: subtotalPaise - discount, reason: \"APPLIED\" };\n}\n",
+      "mutantSource": "// Reference solution. Hidden from the model under test.\nexport function quoteDiscount({ code, subtotalPaise, now }) {\n  const CODE = \"HARVEST\";\n  const KIND = \"percent\";\n  const PERCENT = 5;\n  const FLAT_PAISE = 20000;\n  const MIN_SUBTOTAL_PAISE = 8000;\n  const EXPIRES_ON = \"2027-01-05\";\n  const CAP_PAISE = null;\n  const MUTANT_SKIP_EXPIRY = true;\n\n  if (!Number.isInteger(subtotalPaise) || subtotalPaise < 0) {\n    return { discountPaise: 0, totalPaise: 0, reason: \"INVALID_SUBTOTAL\" };\n  }\n  if (typeof now !== \"string\" || !/^\\d{4}-\\d{2}-\\d{2}/.test(now)) {\n    return { discountPaise: 0, totalPaise: subtotalPaise, reason: \"INVALID_DATE\" };\n  }\n  if (code == null || String(code).trim() === \"\") {\n    return { discountPaise: 0, totalPaise: subtotalPaise, reason: \"NO_CODE\" };\n  }\n  if (String(code).trim().toLowerCase() !== String(CODE).toLowerCase()) {\n    return { discountPaise: 0, totalPaise: subtotalPaise, reason: \"UNKNOWN_CODE\" };\n  }\n  const day = now.slice(0, 10);\n  if (!MUTANT_SKIP_EXPIRY && day > EXPIRES_ON) {\n    return { discountPaise: 0, totalPaise: subtotalPaise, reason: \"EXPIRED\" };\n  }\n  if (subtotalPaise < MIN_SUBTOTAL_PAISE) {\n    return { discountPaise: 0, totalPaise: subtotalPaise, reason: \"MIN_SUBTOTAL\" };\n  }\n  let discount = KIND === \"percent\" ? Math.floor((subtotalPaise * PERCENT) / 100) : FLAT_PAISE;\n  if (CAP_PAISE != null) discount = Math.min(discount, CAP_PAISE);\n  discount = Math.min(Math.max(discount, 0), subtotalPaise);\n  return { discountPaise: discount, totalPaise: subtotalPaise - discount, reason: \"APPLIED\" };\n}\n",
+      "mutantReason": "The broken solution ignores the expiry date.",
+      "testSource": "import assert from \"node:assert/strict\";\nimport test from \"node:test\";\nimport { quoteDiscount } from \"../src/discount.js\";\nimport { subtotal } from \"../src/pricing.js\";\n\nconst cases = [\n  {\n    \"name\": \"blank code\",\n    \"visibility\": \"public\",\n    \"input\": {\n      \"code\": \"  \",\n      \"subtotalPaise\": 31456,\n      \"now\": \"2027-01-02\"\n    },\n    \"expected\": {\n      \"discountPaise\": 0,\n      \"totalPaise\": 31456,\n      \"reason\": \"NO_CODE\"\n    }\n  },\n  {\n    \"name\": \"accepted code before expiry\",\n    \"visibility\": \"public\",\n    \"input\": {\n      \"code\": \"harvest\",\n      \"subtotalPaise\": 31456,\n      \"now\": \"2027-01-02\"\n    },\n    \"expected\": {\n      \"discountPaise\": 1572,\n      \"totalPaise\": 29884,\n      \"reason\": \"APPLIED\"\n    }\n  },\n  {\n    \"name\": \"unknown code\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"code\": \"NOPE\",\n      \"subtotalPaise\": 31456,\n      \"now\": \"2027-01-02\"\n    },\n    \"expected\": {\n      \"discountPaise\": 0,\n      \"totalPaise\": 31456,\n      \"reason\": \"UNKNOWN_CODE\"\n    }\n  },\n  {\n    \"name\": \"expiry date is still valid\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"code\": \"HARVEST\",\n      \"subtotalPaise\": 8000,\n      \"now\": \"2027-01-05\"\n    },\n    \"expected\": {\n      \"discountPaise\": 400,\n      \"totalPaise\": 7600,\n      \"reason\": \"APPLIED\"\n    }\n  },\n  {\n    \"name\": \"day after expiry\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"code\": \"HARVEST\",\n      \"subtotalPaise\": 31456,\n      \"now\": \"2027-01-06\"\n    },\n    \"expected\": {\n      \"discountPaise\": 0,\n      \"totalPaise\": 31456,\n      \"reason\": \"EXPIRED\"\n    }\n  },\n  {\n    \"name\": \"one paise under the minimum\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"code\": \"HARVEST\",\n      \"subtotalPaise\": 7999,\n      \"now\": \"2027-01-02\"\n    },\n    \"expected\": {\n      \"discountPaise\": 0,\n      \"totalPaise\": 7999,\n      \"reason\": \"MIN_SUBTOTAL\"\n    }\n  },\n  {\n    \"name\": \"rounding or flat edge just above the minimum\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"code\": \" HARVEST \",\n      \"subtotalPaise\": 8001,\n      \"now\": \"2027-01-02\"\n    },\n    \"expected\": {\n      \"discountPaise\": 400,\n      \"totalPaise\": 7601,\n      \"reason\": \"APPLIED\"\n    }\n  },\n  {\n    \"name\": \"large basket\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"code\": \"HARVEST\",\n      \"subtotalPaise\": 908000,\n      \"now\": \"2027-01-02\"\n    },\n    \"expected\": {\n      \"discountPaise\": 45400,\n      \"totalPaise\": 862600,\n      \"reason\": \"APPLIED\"\n    }\n  },\n  {\n    \"name\": \"negative subtotal\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"code\": \"HARVEST\",\n      \"subtotalPaise\": -5,\n      \"now\": \"2027-01-02\"\n    },\n    \"expected\": {\n      \"discountPaise\": 0,\n      \"totalPaise\": 0,\n      \"reason\": \"INVALID_SUBTOTAL\"\n    }\n  },\n  {\n    \"name\": \"bad date\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"code\": \"HARVEST\",\n      \"subtotalPaise\": 31456,\n      \"now\": \"next-week\"\n    },\n    \"expected\": {\n      \"discountPaise\": 0,\n      \"totalPaise\": 31456,\n      \"reason\": \"INVALID_DATE\"\n    }\n  }\n];\n\nfor (const current of cases) {\n  test(current.name + \" [\" + current.visibility + \"]\", () => {\n    assert.deepEqual(quoteDiscount(current.input), current.expected);\n  });\n}\n\ntest(\"integration: subtotal() from src/pricing.js feeds quoteDiscount\", () => {\n  const items = [{\"sku\":\"NM-CASE\",\"unitPricePaise\":8000,\"qty\":2}];\n  const sub = subtotal(items);\n  assert.equal(sub, 16000);\n  assert.deepEqual(quoteDiscount({ code: \"harvest\", subtotalPaise: sub, now: \"2027-01-02\" }), {\"discountPaise\":800,\"totalPaise\":15200,\"reason\":\"APPLIED\"});\n});\n",
+      "publicTestSource": "import assert from \"node:assert/strict\";\nimport test from \"node:test\";\nimport { quoteDiscount } from \"../src/discount.js\";\nimport { subtotal } from \"../src/pricing.js\";\n\nconst cases = [\n  {\n    \"name\": \"blank code\",\n    \"visibility\": \"public\",\n    \"input\": {\n      \"code\": \"  \",\n      \"subtotalPaise\": 31456,\n      \"now\": \"2027-01-02\"\n    },\n    \"expected\": {\n      \"discountPaise\": 0,\n      \"totalPaise\": 31456,\n      \"reason\": \"NO_CODE\"\n    }\n  },\n  {\n    \"name\": \"accepted code before expiry\",\n    \"visibility\": \"public\",\n    \"input\": {\n      \"code\": \"harvest\",\n      \"subtotalPaise\": 31456,\n      \"now\": \"2027-01-02\"\n    },\n    \"expected\": {\n      \"discountPaise\": 1572,\n      \"totalPaise\": 29884,\n      \"reason\": \"APPLIED\"\n    }\n  }\n];\n\nfor (const current of cases) {\n  test(current.name + \" [\" + current.visibility + \"]\", () => {\n    assert.deepEqual(quoteDiscount(current.input), current.expected);\n  });\n}\n\n\n",
+      "publicCases": [
+        {
+          "name": "blank code",
+          "visibility": "public",
+          "input": {
+            "code": "  ",
+            "subtotalPaise": 31456,
+            "now": "2027-01-02"
+          },
+          "expected": {
+            "discountPaise": 0,
+            "totalPaise": 31456,
+            "reason": "NO_CODE"
+          }
+        },
+        {
+          "name": "accepted code before expiry",
+          "visibility": "public",
+          "input": {
+            "code": "harvest",
+            "subtotalPaise": 31456,
+            "now": "2027-01-02"
+          },
+          "expected": {
+            "discountPaise": 1572,
+            "totalPaise": 29884,
+            "reason": "APPLIED"
+          }
+        }
+      ],
+      "hiddenCaseCount": 8,
+      "params": {
+        "code": "HARVEST",
+        "kind": "percent",
+        "percent": 5,
+        "flatPaise": 20000,
+        "minSubtotalPaise": 8000,
+        "expiresOn": "2027-01-05",
+        "capPaise": null
+      },
+      "validation": {
+        "reference": {
+          "passed": 11,
+          "failed": 0,
+          "exitCode": 0,
+          "timedOut": false,
+          "durationMs": 73,
+          "tests": [
+            {
+              "name": "blank code [public]",
+              "status": "pass"
+            },
+            {
+              "name": "accepted code before expiry [public]",
+              "status": "pass"
+            },
+            {
+              "name": "unknown code [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "expiry date is still valid [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "day after expiry [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "one paise under the minimum [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "rounding or flat edge just above the minimum [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "large basket [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "negative subtotal [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "bad date [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "integration: subtotal() from src/pricing.js feeds quoteDiscount",
+              "status": "pass"
+            }
+          ],
+          "stderr": ""
+        },
+        "mutant": {
+          "passed": 10,
+          "failed": 1,
+          "exitCode": 1,
+          "timedOut": false,
+          "durationMs": 71,
+          "tests": [
+            {
+              "name": "blank code [public]",
+              "status": "pass"
+            },
+            {
+              "name": "accepted code before expiry [public]",
+              "status": "pass"
+            },
+            {
+              "name": "unknown code [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "expiry date is still valid [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "day after expiry [hidden]",
+              "status": "fail",
+              "error": "Expected values to be strictly deep-equal:\n+ actual - expected\n{\n+   discountPaise: 1572,\n+   reason: 'APPLIED',\n+   totalPaise: 29884\n-   discountPaise: 0,\n-   reason: 'EXPIRED',\n-   totalPaise: 31456\n}"
+            },
+            {
+              "name": "one paise under the minimum [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "rounding or flat edge just above the minimum [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "large basket [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "negative subtotal [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "bad date [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "integration: subtotal() from src/pricing.js feeds quoteDiscount",
+              "status": "pass"
+            }
+          ],
+          "stderr": ""
+        },
+        "referenceAccepted": true,
+        "mutantRejected": true
+      }
+    },
+    {
+      "id": "b5d0c0b5236f8dcb",
+      "seed": 1389202121,
+      "family": "gst-split",
+      "familyTitle": "GST split",
+      "difficulty": "standard",
+      "title": "Split Narmada Mart GST at 5%",
+      "summary": "The seller is in MH. Intra-state tax splits into CGST and SGST. Inter-state tax is IGST. The total must come from the existing gstPaise helper.",
+      "variation": "parameters",
+      "requirements": [
+        "R1. The seller state is \"MH\". The rate is 500 basis points (5%).",
+        "R2. If taxablePaise is not a non-negative integer, return { cgstPaise: 0, sgstPaise: 0, igstPaise: 0, totalTaxPaise: 0, reason: \"INVALID_AMOUNT\" }.",
+        "R3. buyerState must match /^[A-Z]{2}$/. Otherwise return those zeros with reason \"INVALID_STATE\".",
+        "R4. totalTaxPaise must be gstPaise(taxablePaise, 500) imported from ./tax.js.",
+        "R5. If buyerState is \"MH\", reason is \"INTRA_STATE\": cgstPaise is Math.floor(totalTaxPaise / 2), sgstPaise is the remainder, and igstPaise is 0.",
+        "R6. Otherwise reason is \"INTER_STATE\": igstPaise equals totalTaxPaise and the other two components are 0.",
+        "R7. cgstPaise + sgstPaise + igstPaise must equal totalTaxPaise."
+      ],
+      "touchpoints": [
+        "src/tax.js",
+        "src/pricing.js"
+      ],
+      "exportName": "splitTax",
+      "solutionFilename": "taxsplit.js",
+      "signature": "splitTax({ taxablePaise, buyerState })",
+      "prompt": "# Split Narmada Mart GST at 5%\n\nRepository: Narmada Mart (fictional demo data).\n\nThe seller is in MH. Intra-state tax splits into CGST and SGST. Inter-state tax is IGST. The total must come from the existing gstPaise helper.\n\nAdd `taxsplit.js` under `src/`. Do not modify the existing files.\nExport `splitTax` with this call shape:\n\n```js\nsplitTax({ taxablePaise, buyerState })\n```\n\n## Rules\n\nR1. The seller state is \"MH\". The rate is 500 basis points (5%).\nR2. If taxablePaise is not a non-negative integer, return { cgstPaise: 0, sgstPaise: 0, igstPaise: 0, totalTaxPaise: 0, reason: \"INVALID_AMOUNT\" }.\nR3. buyerState must match /^[A-Z]{2}$/. Otherwise return those zeros with reason \"INVALID_STATE\".\nR4. totalTaxPaise must be gstPaise(taxablePaise, 500) imported from ./tax.js.\nR5. If buyerState is \"MH\", reason is \"INTRA_STATE\": cgstPaise is Math.floor(totalTaxPaise / 2), sgstPaise is the remainder, and igstPaise is 0.\nR6. Otherwise reason is \"INTER_STATE\": igstPaise equals totalTaxPaise and the other two components are 0.\nR7. cgstPaise + sgstPaise + igstPaise must equal totalTaxPaise.\n\n## Existing code\n\n### Existing file: src/tax.js\n\n```js\n/**\n * GST helper for the fictional Narmada Mart checkout.\n * rateBps is basis points: 1800 means 18 percent.\n * The result is floored to paise.\n */\n\nexport function gstPaise(taxablePaise, rateBps) {\n  if (!Number.isInteger(taxablePaise) || taxablePaise < 0) {\n    throw new Error(\"taxablePaise must be a non-negative integer\");\n  }\n  if (!Number.isInteger(rateBps) || rateBps < 0) {\n    throw new Error(\"rateBps must be a non-negative integer\");\n  }\n  return Math.floor((taxablePaise * rateBps) / 10000);\n}\n```\n\n### Existing file: src/pricing.js\n\n```js\n/**\n * Cart math for the fictional Narmada Mart checkout.\n * Money is integer paise. Callers must not pass rupee floats.\n */\n\nexport function lineTotal(item) {\n  if (!item || !Number.isInteger(item.unitPricePaise) || item.unitPricePaise < 0) {\n    throw new Error(\"unitPricePaise must be a non-negative integer\");\n  }\n  if (!Number.isInteger(item.qty) || item.qty < 0) {\n    throw new Error(\"qty must be a non-negative integer\");\n  }\n  return item.unitPricePaise * item.qty;\n}\n\nexport function subtotal(items) {\n  if (!Array.isArray(items)) {\n    throw new Error(\"items must be an array\");\n  }\n  return items.reduce((sum, item) => sum + lineTotal(item), 0);\n}\n```\n\n## Public examples\n\nThese examples are also executed as tests. Further tests are hidden. They follow the same rules, including invalid input and boundaries.\n\nExample 1 (lowercase state code)\ninput: {\"taxablePaise\":10000,\"buyerState\":\"mh\"}\noutput: {\"cgstPaise\":0,\"sgstPaise\":0,\"igstPaise\":0,\"totalTaxPaise\":0,\"reason\":\"INVALID_STATE\"}\n\nExample 2 (same state as the seller)\ninput: {\"taxablePaise\":9999,\"buyerState\":\"MH\"}\noutput: {\"cgstPaise\":249,\"sgstPaise\":250,\"igstPaise\":0,\"totalTaxPaise\":499,\"reason\":\"INTRA_STATE\"}\n\n## Notes\n\n- Money is integer paise. Do not convert to rupees.\n- Dates are zero-padded `YYYY-MM-DD` and compare correctly as strings.\n- Timestamps, where used, are `YYYY-MM-DDTHH:mm:ssZ` and compare correctly as strings.\n- Return a plain object. Follow the reason codes exactly.\n- The evaluator loads your file from `src/taxsplit.js` and imports existing modules from `src/` as well.\n",
+      "referenceSource": "// Reference solution. Hidden from the model under test.\nimport { gstPaise } from \"./tax.js\";\n\nexport function splitTax({ taxablePaise, buyerState }) {\n  const RATE_BPS = 500;\n  const SELLER_STATE = \"MH\";\n  const MUTANT_ALWAYS_IGST = false;\n\n  if (!Number.isInteger(taxablePaise) || taxablePaise < 0) {\n    return { cgstPaise: 0, sgstPaise: 0, igstPaise: 0, totalTaxPaise: 0, reason: \"INVALID_AMOUNT\" };\n  }\n  if (typeof buyerState !== \"string\" || !/^[A-Z]{2}$/.test(buyerState)) {\n    return { cgstPaise: 0, sgstPaise: 0, igstPaise: 0, totalTaxPaise: 0, reason: \"INVALID_STATE\" };\n  }\n  const totalTaxPaise = gstPaise(taxablePaise, RATE_BPS);\n  const intra = buyerState === SELLER_STATE && !MUTANT_ALWAYS_IGST;\n  if (intra) {\n    const cgstPaise = Math.floor(totalTaxPaise / 2);\n    return {\n      cgstPaise,\n      sgstPaise: totalTaxPaise - cgstPaise,\n      igstPaise: 0,\n      totalTaxPaise,\n      reason: \"INTRA_STATE\",\n    };\n  }\n  return {\n    cgstPaise: 0,\n    sgstPaise: 0,\n    igstPaise: totalTaxPaise,\n    totalTaxPaise,\n    reason: \"INTER_STATE\",\n  };\n}\n",
+      "mutantSource": "// Reference solution. Hidden from the model under test.\nimport { gstPaise } from \"./tax.js\";\n\nexport function splitTax({ taxablePaise, buyerState }) {\n  const RATE_BPS = 500;\n  const SELLER_STATE = \"MH\";\n  const MUTANT_ALWAYS_IGST = true;\n\n  if (!Number.isInteger(taxablePaise) || taxablePaise < 0) {\n    return { cgstPaise: 0, sgstPaise: 0, igstPaise: 0, totalTaxPaise: 0, reason: \"INVALID_AMOUNT\" };\n  }\n  if (typeof buyerState !== \"string\" || !/^[A-Z]{2}$/.test(buyerState)) {\n    return { cgstPaise: 0, sgstPaise: 0, igstPaise: 0, totalTaxPaise: 0, reason: \"INVALID_STATE\" };\n  }\n  const totalTaxPaise = gstPaise(taxablePaise, RATE_BPS);\n  const intra = buyerState === SELLER_STATE && !MUTANT_ALWAYS_IGST;\n  if (intra) {\n    const cgstPaise = Math.floor(totalTaxPaise / 2);\n    return {\n      cgstPaise,\n      sgstPaise: totalTaxPaise - cgstPaise,\n      igstPaise: 0,\n      totalTaxPaise,\n      reason: \"INTRA_STATE\",\n    };\n  }\n  return {\n    cgstPaise: 0,\n    sgstPaise: 0,\n    igstPaise: totalTaxPaise,\n    totalTaxPaise,\n    reason: \"INTER_STATE\",\n  };\n}\n",
+      "mutantReason": "The broken solution charges IGST even for an intra-state buyer.",
+      "testSource": "import assert from \"node:assert/strict\";\nimport test from \"node:test\";\nimport { splitTax } from \"../src/taxsplit.js\";\nimport { gstPaise } from \"../src/tax.js\";\n\nconst cases = [\n  {\n    \"name\": \"lowercase state code\",\n    \"visibility\": \"public\",\n    \"input\": {\n      \"taxablePaise\": 10000,\n      \"buyerState\": \"mh\"\n    },\n    \"expected\": {\n      \"cgstPaise\": 0,\n      \"sgstPaise\": 0,\n      \"igstPaise\": 0,\n      \"totalTaxPaise\": 0,\n      \"reason\": \"INVALID_STATE\"\n    }\n  },\n  {\n    \"name\": \"same state as the seller\",\n    \"visibility\": \"public\",\n    \"input\": {\n      \"taxablePaise\": 9999,\n      \"buyerState\": \"MH\"\n    },\n    \"expected\": {\n      \"cgstPaise\": 249,\n      \"sgstPaise\": 250,\n      \"igstPaise\": 0,\n      \"totalTaxPaise\": 499,\n      \"reason\": \"INTRA_STATE\"\n    }\n  },\n  {\n    \"name\": \"another state\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"taxablePaise\": 10000,\n      \"buyerState\": \"KA\"\n    },\n    \"expected\": {\n      \"cgstPaise\": 0,\n      \"sgstPaise\": 0,\n      \"igstPaise\": 500,\n      \"totalTaxPaise\": 500,\n      \"reason\": \"INTER_STATE\"\n    }\n  },\n  {\n    \"name\": \"zero taxable amount\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"taxablePaise\": 0,\n      \"buyerState\": \"MH\"\n    },\n    \"expected\": {\n      \"cgstPaise\": 0,\n      \"sgstPaise\": 0,\n      \"igstPaise\": 0,\n      \"totalTaxPaise\": 0,\n      \"reason\": \"INTRA_STATE\"\n    }\n  },\n  {\n    \"name\": \"negative amount\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"taxablePaise\": -20,\n      \"buyerState\": \"MH\"\n    },\n    \"expected\": {\n      \"cgstPaise\": 0,\n      \"sgstPaise\": 0,\n      \"igstPaise\": 0,\n      \"totalTaxPaise\": 0,\n      \"reason\": \"INVALID_AMOUNT\"\n    }\n  },\n  {\n    \"name\": \"one-letter state\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"taxablePaise\": 5000,\n      \"buyerState\": \"M\"\n    },\n    \"expected\": {\n      \"cgstPaise\": 0,\n      \"sgstPaise\": 0,\n      \"igstPaise\": 0,\n      \"totalTaxPaise\": 0,\n      \"reason\": \"INVALID_STATE\"\n    }\n  }\n];\n\nfor (const current of cases) {\n  test(current.name + \" [\" + current.visibility + \"]\", () => {\n    assert.deepEqual(splitTax(current.input), current.expected);\n  });\n}\n\ntest(\"integration: total matches gstPaise() from src/tax.js\", () => {\n  const taxablePaise = 9999;\n  const total = gstPaise(taxablePaise, 500);\n  assert.equal(total, 499);\n  assert.deepEqual(splitTax({ taxablePaise, buyerState: \"MH\" }), {\"cgstPaise\":249,\"sgstPaise\":250,\"igstPaise\":0,\"totalTaxPaise\":499,\"reason\":\"INTRA_STATE\"});\n});\n",
+      "publicTestSource": "import assert from \"node:assert/strict\";\nimport test from \"node:test\";\nimport { splitTax } from \"../src/taxsplit.js\";\nimport { gstPaise } from \"../src/tax.js\";\n\nconst cases = [\n  {\n    \"name\": \"lowercase state code\",\n    \"visibility\": \"public\",\n    \"input\": {\n      \"taxablePaise\": 10000,\n      \"buyerState\": \"mh\"\n    },\n    \"expected\": {\n      \"cgstPaise\": 0,\n      \"sgstPaise\": 0,\n      \"igstPaise\": 0,\n      \"totalTaxPaise\": 0,\n      \"reason\": \"INVALID_STATE\"\n    }\n  },\n  {\n    \"name\": \"same state as the seller\",\n    \"visibility\": \"public\",\n    \"input\": {\n      \"taxablePaise\": 9999,\n      \"buyerState\": \"MH\"\n    },\n    \"expected\": {\n      \"cgstPaise\": 249,\n      \"sgstPaise\": 250,\n      \"igstPaise\": 0,\n      \"totalTaxPaise\": 499,\n      \"reason\": \"INTRA_STATE\"\n    }\n  }\n];\n\nfor (const current of cases) {\n  test(current.name + \" [\" + current.visibility + \"]\", () => {\n    assert.deepEqual(splitTax(current.input), current.expected);\n  });\n}\n\n\n",
+      "publicCases": [
+        {
+          "name": "lowercase state code",
+          "visibility": "public",
+          "input": {
+            "taxablePaise": 10000,
+            "buyerState": "mh"
+          },
+          "expected": {
+            "cgstPaise": 0,
+            "sgstPaise": 0,
+            "igstPaise": 0,
+            "totalTaxPaise": 0,
+            "reason": "INVALID_STATE"
+          }
+        },
+        {
+          "name": "same state as the seller",
+          "visibility": "public",
+          "input": {
+            "taxablePaise": 9999,
+            "buyerState": "MH"
+          },
+          "expected": {
+            "cgstPaise": 249,
+            "sgstPaise": 250,
+            "igstPaise": 0,
+            "totalTaxPaise": 499,
+            "reason": "INTRA_STATE"
+          }
+        }
+      ],
+      "hiddenCaseCount": 4,
+      "params": {
+        "rateBps": 500,
+        "sellerState": "MH"
+      },
+      "validation": {
+        "reference": {
+          "passed": 7,
+          "failed": 0,
+          "exitCode": 0,
+          "timedOut": false,
+          "durationMs": 77,
+          "tests": [
+            {
+              "name": "lowercase state code [public]",
+              "status": "pass"
+            },
+            {
+              "name": "same state as the seller [public]",
+              "status": "pass"
+            },
+            {
+              "name": "another state [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "zero taxable amount [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "negative amount [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "one-letter state [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "integration: total matches gstPaise() from src/tax.js",
+              "status": "pass"
+            }
+          ],
+          "stderr": ""
+        },
+        "mutant": {
+          "passed": 4,
+          "failed": 3,
+          "exitCode": 1,
+          "timedOut": false,
+          "durationMs": 71,
+          "tests": [
+            {
+              "name": "lowercase state code [public]",
+              "status": "pass"
+            },
+            {
+              "name": "same state as the seller [public]",
+              "status": "fail",
+              "error": "Expected values to be strictly deep-equal:\n+ actual - expected\n{\n+   cgstPaise: 0,\n+   igstPaise: 499,\n+   reason: 'INTER_STATE',\n+   sgstPaise: 0,\n-   cgstPaise: 249,\n-   igstPaise: 0,\n-   reason: 'INTRA_STATE',\n-   sgstPaise: 250,\ntotalTaxPaise: 499\n}"
+            },
+            {
+              "name": "another state [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "zero taxable amount [hidden]",
+              "status": "fail",
+              "error": "Expected values to be strictly deep-equal:\n+ actual - expected\n{\ncgstPaise: 0,\nigstPaise: 0,\n+   reason: 'INTER_STATE',\n-   reason: 'INTRA_STATE',\nsgstPaise: 0,\ntotalTaxPaise: 0\n}"
+            },
+            {
+              "name": "negative amount [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "one-letter state [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "integration: total matches gstPaise() from src/tax.js",
+              "status": "fail",
+              "error": "Expected values to be strictly deep-equal:\n+ actual - expected\n{\n+   cgstPaise: 0,\n+   igstPaise: 499,\n+   reason: 'INTER_STATE',\n+   sgstPaise: 0,\n-   cgstPaise: 249,\n-   igstPaise: 0,\n-   reason: 'INTRA_STATE',\n-   sgstPaise: 250,\ntotalTaxPaise: 499\n}"
+            }
+          ],
+          "stderr": ""
+        },
+        "referenceAccepted": true,
+        "mutantRejected": true
+      }
+    },
+    {
+      "id": "823616ca9e92b5bb",
+      "seed": 4066250680,
+      "family": "shipping-waiver",
+      "familyTitle": "Shipping waiver",
+      "difficulty": "standard",
+      "title": "Waive Narmada Mart shipping above a basket threshold",
+      "summary": "Local pincodes ship free at 49900 paise. Remote prefixes 44 and 67 always pay a higher fee.",
+      "variation": "parameters",
+      "requirements": [
+        "R1. If subtotalPaise is not a non-negative integer, return { feePaise: 0, reason: \"INVALID_SUBTOTAL\" }.",
+        "R2. A valid pincode is exactly 6 digits after trim. Otherwise return { feePaise: 4900, reason: \"INVALID_PIN\" }.",
+        "R3. A valid pincode is remote when it starts with any of: 44, 67.",
+        "R4. If the pincode is valid and not remote, and subtotalPaise is at least 49900, return { feePaise: 0, reason: \"WAIVED\" }.",
+        "R5. Remote pincodes are never waived. Their fee is 7900 paise with reason \"CHARGED\". A valid local pincode below the threshold costs 4900 paise with reason \"CHARGED\".",
+        "R6. Apply R1 and R2 first. Use R3 only after the pincode is valid."
+      ],
+      "touchpoints": [
+        "src/pricing.js"
+      ],
+      "exportName": "quoteShipping",
+      "solutionFilename": "shipping.js",
+      "signature": "quoteShipping({ subtotalPaise, pincode })",
+      "prompt": "# Waive Narmada Mart shipping above a basket threshold\n\nRepository: Narmada Mart (fictional demo data).\n\nLocal pincodes ship free at 49900 paise. Remote prefixes 44 and 67 always pay a higher fee.\n\nAdd `shipping.js` under `src/`. Do not modify the existing files.\nExport `quoteShipping` with this call shape:\n\n```js\nquoteShipping({ subtotalPaise, pincode })\n```\n\n## Rules\n\nR1. If subtotalPaise is not a non-negative integer, return { feePaise: 0, reason: \"INVALID_SUBTOTAL\" }.\nR2. A valid pincode is exactly 6 digits after trim. Otherwise return { feePaise: 4900, reason: \"INVALID_PIN\" }.\nR3. A valid pincode is remote when it starts with any of: 44, 67.\nR4. If the pincode is valid and not remote, and subtotalPaise is at least 49900, return { feePaise: 0, reason: \"WAIVED\" }.\nR5. Remote pincodes are never waived. Their fee is 7900 paise with reason \"CHARGED\". A valid local pincode below the threshold costs 4900 paise with reason \"CHARGED\".\nR6. Apply R1 and R2 first. Use R3 only after the pincode is valid.\n\n## Existing code\n\n### Existing file: src/pricing.js\n\n```js\n/**\n * Cart math for the fictional Narmada Mart checkout.\n * Money is integer paise. Callers must not pass rupee floats.\n */\n\nexport function lineTotal(item) {\n  if (!item || !Number.isInteger(item.unitPricePaise) || item.unitPricePaise < 0) {\n    throw new Error(\"unitPricePaise must be a non-negative integer\");\n  }\n  if (!Number.isInteger(item.qty) || item.qty < 0) {\n    throw new Error(\"qty must be a non-negative integer\");\n  }\n  return item.unitPricePaise * item.qty;\n}\n\nexport function subtotal(items) {\n  if (!Array.isArray(items)) {\n    throw new Error(\"items must be an array\");\n  }\n  return items.reduce((sum, item) => sum + lineTotal(item), 0);\n}\n```\n\n## Public examples\n\nThese examples are also executed as tests. Further tests are hidden. They follow the same rules, including invalid input and boundaries.\n\nExample 1 (short pincode)\ninput: {\"subtotalPaise\":49900,\"pincode\":\"4110\"}\noutput: {\"feePaise\":4900,\"reason\":\"INVALID_PIN\"}\n\nExample 2 (local basket at the waiver threshold)\ninput: {\"subtotalPaise\":49900,\"pincode\":\"411038\"}\noutput: {\"feePaise\":0,\"reason\":\"WAIVED\"}\n\n## Notes\n\n- Money is integer paise. Do not convert to rupees.\n- Dates are zero-padded `YYYY-MM-DD` and compare correctly as strings.\n- Timestamps, where used, are `YYYY-MM-DDTHH:mm:ssZ` and compare correctly as strings.\n- Return a plain object. Follow the reason codes exactly.\n- The evaluator loads your file from `src/shipping.js` and imports existing modules from `src/` as well.\n",
+      "referenceSource": "// Reference solution. Hidden from the model under test.\nexport function quoteShipping({ subtotalPaise, pincode }) {\n  const FREE_ABOVE_PAISE = 49900;\n  const STANDARD_FEE_PAISE = 4900;\n  const REMOTE_FEE_PAISE = 7900;\n  const REMOTE_PREFIXES = [\"44\",\"67\"];\n  const MUTANT_WAIVE_REMOTE = false;\n\n  if (!Number.isInteger(subtotalPaise) || subtotalPaise < 0) {\n    return { feePaise: 0, reason: \"INVALID_SUBTOTAL\" };\n  }\n  const pin = typeof pincode === \"string\" ? pincode.trim() : \"\";\n  if (!/^\\d{6}$/.test(pin)) {\n    return { feePaise: STANDARD_FEE_PAISE, reason: \"INVALID_PIN\" };\n  }\n  const remote = REMOTE_PREFIXES.some((prefix) => pin.startsWith(prefix));\n  if ((MUTANT_WAIVE_REMOTE || !remote) && subtotalPaise >= FREE_ABOVE_PAISE) {\n    return { feePaise: 0, reason: \"WAIVED\" };\n  }\n  return { feePaise: remote ? REMOTE_FEE_PAISE : STANDARD_FEE_PAISE, reason: \"CHARGED\" };\n}\n",
+      "mutantSource": "// Reference solution. Hidden from the model under test.\nexport function quoteShipping({ subtotalPaise, pincode }) {\n  const FREE_ABOVE_PAISE = 49900;\n  const STANDARD_FEE_PAISE = 4900;\n  const REMOTE_FEE_PAISE = 7900;\n  const REMOTE_PREFIXES = [\"44\",\"67\"];\n  const MUTANT_WAIVE_REMOTE = true;\n\n  if (!Number.isInteger(subtotalPaise) || subtotalPaise < 0) {\n    return { feePaise: 0, reason: \"INVALID_SUBTOTAL\" };\n  }\n  const pin = typeof pincode === \"string\" ? pincode.trim() : \"\";\n  if (!/^\\d{6}$/.test(pin)) {\n    return { feePaise: STANDARD_FEE_PAISE, reason: \"INVALID_PIN\" };\n  }\n  const remote = REMOTE_PREFIXES.some((prefix) => pin.startsWith(prefix));\n  if ((MUTANT_WAIVE_REMOTE || !remote) && subtotalPaise >= FREE_ABOVE_PAISE) {\n    return { feePaise: 0, reason: \"WAIVED\" };\n  }\n  return { feePaise: remote ? REMOTE_FEE_PAISE : STANDARD_FEE_PAISE, reason: \"CHARGED\" };\n}\n",
+      "mutantReason": "The broken solution also waives remote pincodes.",
+      "testSource": "import assert from \"node:assert/strict\";\nimport test from \"node:test\";\nimport { quoteShipping } from \"../src/shipping.js\";\nimport { subtotal } from \"../src/pricing.js\";\n\nconst cases = [\n  {\n    \"name\": \"short pincode\",\n    \"visibility\": \"public\",\n    \"input\": {\n      \"subtotalPaise\": 49900,\n      \"pincode\": \"4110\"\n    },\n    \"expected\": {\n      \"feePaise\": 4900,\n      \"reason\": \"INVALID_PIN\"\n    }\n  },\n  {\n    \"name\": \"local basket at the waiver threshold\",\n    \"visibility\": \"public\",\n    \"input\": {\n      \"subtotalPaise\": 49900,\n      \"pincode\": \"411038\"\n    },\n    \"expected\": {\n      \"feePaise\": 0,\n      \"reason\": \"WAIVED\"\n    }\n  },\n  {\n    \"name\": \"local basket below the threshold\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"subtotalPaise\": 49899,\n      \"pincode\": \"411038\"\n    },\n    \"expected\": {\n      \"feePaise\": 4900,\n      \"reason\": \"CHARGED\"\n    }\n  },\n  {\n    \"name\": \"remote basket above the threshold\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"subtotalPaise\": 54900,\n      \"pincode\": \"441234\"\n    },\n    \"expected\": {\n      \"feePaise\": 7900,\n      \"reason\": \"CHARGED\"\n    }\n  },\n  {\n    \"name\": \"remote basket below the threshold\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"subtotalPaise\": 1000,\n      \"pincode\": \"441234\"\n    },\n    \"expected\": {\n      \"feePaise\": 7900,\n      \"reason\": \"CHARGED\"\n    }\n  },\n  {\n    \"name\": \"negative subtotal\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"subtotalPaise\": -1,\n      \"pincode\": \"411038\"\n    },\n    \"expected\": {\n      \"feePaise\": 0,\n      \"reason\": \"INVALID_SUBTOTAL\"\n    }\n  }\n];\n\nfor (const current of cases) {\n  test(current.name + \" [\" + current.visibility + \"]\", () => {\n    assert.deepEqual(quoteShipping(current.input), current.expected);\n  });\n}\n\ntest(\"integration: subtotal() from src/pricing.js feeds quoteShipping\", () => {\n  const items = [{\"sku\":\"NM-SHIP\",\"unitPricePaise\":49900,\"qty\":1}];\n  const sub = subtotal(items);\n  assert.equal(sub, 49900);\n  assert.deepEqual(quoteShipping({ subtotalPaise: sub, pincode: \"411038\" }), {\"feePaise\":0,\"reason\":\"WAIVED\"});\n});\n",
+      "publicTestSource": "import assert from \"node:assert/strict\";\nimport test from \"node:test\";\nimport { quoteShipping } from \"../src/shipping.js\";\nimport { subtotal } from \"../src/pricing.js\";\n\nconst cases = [\n  {\n    \"name\": \"short pincode\",\n    \"visibility\": \"public\",\n    \"input\": {\n      \"subtotalPaise\": 49900,\n      \"pincode\": \"4110\"\n    },\n    \"expected\": {\n      \"feePaise\": 4900,\n      \"reason\": \"INVALID_PIN\"\n    }\n  },\n  {\n    \"name\": \"local basket at the waiver threshold\",\n    \"visibility\": \"public\",\n    \"input\": {\n      \"subtotalPaise\": 49900,\n      \"pincode\": \"411038\"\n    },\n    \"expected\": {\n      \"feePaise\": 0,\n      \"reason\": \"WAIVED\"\n    }\n  }\n];\n\nfor (const current of cases) {\n  test(current.name + \" [\" + current.visibility + \"]\", () => {\n    assert.deepEqual(quoteShipping(current.input), current.expected);\n  });\n}\n\n\n",
+      "publicCases": [
+        {
+          "name": "short pincode",
+          "visibility": "public",
+          "input": {
+            "subtotalPaise": 49900,
+            "pincode": "4110"
+          },
+          "expected": {
+            "feePaise": 4900,
+            "reason": "INVALID_PIN"
+          }
+        },
+        {
+          "name": "local basket at the waiver threshold",
+          "visibility": "public",
+          "input": {
+            "subtotalPaise": 49900,
+            "pincode": "411038"
+          },
+          "expected": {
+            "feePaise": 0,
+            "reason": "WAIVED"
+          }
+        }
+      ],
+      "hiddenCaseCount": 4,
+      "params": {
+        "freeAbovePaise": 49900,
+        "standardFeePaise": 4900,
+        "remoteFeePaise": 7900,
+        "remotePrefixes": [
+          "44",
+          "67"
+        ]
+      },
+      "validation": {
+        "reference": {
+          "passed": 7,
+          "failed": 0,
+          "exitCode": 0,
+          "timedOut": false,
+          "durationMs": 71,
+          "tests": [
+            {
+              "name": "short pincode [public]",
+              "status": "pass"
+            },
+            {
+              "name": "local basket at the waiver threshold [public]",
+              "status": "pass"
+            },
+            {
+              "name": "local basket below the threshold [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "remote basket above the threshold [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "remote basket below the threshold [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "negative subtotal [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "integration: subtotal() from src/pricing.js feeds quoteShipping",
+              "status": "pass"
+            }
+          ],
+          "stderr": ""
+        },
+        "mutant": {
+          "passed": 6,
+          "failed": 1,
+          "exitCode": 1,
+          "timedOut": false,
+          "durationMs": 75,
+          "tests": [
+            {
+              "name": "short pincode [public]",
+              "status": "pass"
+            },
+            {
+              "name": "local basket at the waiver threshold [public]",
+              "status": "pass"
+            },
+            {
+              "name": "local basket below the threshold [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "remote basket above the threshold [hidden]",
+              "status": "fail",
+              "error": "Expected values to be strictly deep-equal:\n+ actual - expected\n{\n+   feePaise: 0,\n+   reason: 'WAIVED'\n-   feePaise: 7900,\n-   reason: 'CHARGED'\n}"
+            },
+            {
+              "name": "remote basket below the threshold [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "negative subtotal [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "integration: subtotal() from src/pricing.js feeds quoteShipping",
+              "status": "pass"
+            }
+          ],
+          "stderr": ""
+        },
+        "referenceAccepted": true,
+        "mutantRejected": true
+      }
+    },
+    {
+      "id": "9a4b7fda87dd543a",
+      "seed": 2513055137,
+      "family": "loyalty-redeem",
+      "familyTitle": "Loyalty redemption",
+      "difficulty": "standard",
+      "title": "Redeem Narmada Mart loyalty points at checkout",
+      "summary": "Points convert at 40 paise each, only after 20 points, and never above 20% of the subtotal.",
+      "variation": "parameters",
+      "requirements": [
+        "R1. If subtotalPaise is not a non-negative integer, return { pointsUsed: 0, discountPaise: 0, totalPaise: 0, reason: \"INVALID_SUBTOTAL\" }.",
+        "R2. If points is not a non-negative integer, return { pointsUsed: 0, discountPaise: 0, totalPaise: subtotalPaise, reason: \"INVALID_POINTS\" }.",
+        "R3. If points is less than 20, return { pointsUsed: 0, discountPaise: 0, totalPaise: subtotalPaise, reason: \"BELOW_MINIMUM\" }.",
+        "R4. Each point is worth 40 paise. The discount cannot exceed Math.floor(subtotalPaise * 2000 / 10000) and cannot exceed subtotalPaise.",
+        "R5. pointsUsed is Math.floor(cappedPaise / 40). discountPaise is pointsUsed * 40. Extra points stay unspent.",
+        "R6. If pointsUsed is 0, return { pointsUsed: 0, discountPaise: 0, totalPaise: subtotalPaise, reason: \"NOTHING_TO_REDEEM\" }.",
+        "R7. Otherwise return { pointsUsed, discountPaise, totalPaise: subtotalPaise - discountPaise, reason: \"APPLIED\" }.",
+        "R8. Apply the checks in the order R1, R2, R3, then R4 through R7."
+      ],
+      "touchpoints": [
+        "src/pricing.js"
+      ],
+      "exportName": "quoteLoyalty",
+      "solutionFilename": "loyalty.js",
+      "signature": "quoteLoyalty({ subtotalPaise, points })",
+      "prompt": "# Redeem Narmada Mart loyalty points at checkout\n\nRepository: Narmada Mart (fictional demo data).\n\nPoints convert at 40 paise each, only after 20 points, and never above 20% of the subtotal.\n\nAdd `loyalty.js` under `src/`. Do not modify the existing files.\nExport `quoteLoyalty` with this call shape:\n\n```js\nquoteLoyalty({ subtotalPaise, points })\n```\n\n## Rules\n\nR1. If subtotalPaise is not a non-negative integer, return { pointsUsed: 0, discountPaise: 0, totalPaise: 0, reason: \"INVALID_SUBTOTAL\" }.\nR2. If points is not a non-negative integer, return { pointsUsed: 0, discountPaise: 0, totalPaise: subtotalPaise, reason: \"INVALID_POINTS\" }.\nR3. If points is less than 20, return { pointsUsed: 0, discountPaise: 0, totalPaise: subtotalPaise, reason: \"BELOW_MINIMUM\" }.\nR4. Each point is worth 40 paise. The discount cannot exceed Math.floor(subtotalPaise * 2000 / 10000) and cannot exceed subtotalPaise.\nR5. pointsUsed is Math.floor(cappedPaise / 40). discountPaise is pointsUsed * 40. Extra points stay unspent.\nR6. If pointsUsed is 0, return { pointsUsed: 0, discountPaise: 0, totalPaise: subtotalPaise, reason: \"NOTHING_TO_REDEEM\" }.\nR7. Otherwise return { pointsUsed, discountPaise, totalPaise: subtotalPaise - discountPaise, reason: \"APPLIED\" }.\nR8. Apply the checks in the order R1, R2, R3, then R4 through R7.\n\n## Existing code\n\n### Existing file: src/pricing.js\n\n```js\n/**\n * Cart math for the fictional Narmada Mart checkout.\n * Money is integer paise. Callers must not pass rupee floats.\n */\n\nexport function lineTotal(item) {\n  if (!item || !Number.isInteger(item.unitPricePaise) || item.unitPricePaise < 0) {\n    throw new Error(\"unitPricePaise must be a non-negative integer\");\n  }\n  if (!Number.isInteger(item.qty) || item.qty < 0) {\n    throw new Error(\"qty must be a non-negative integer\");\n  }\n  return item.unitPricePaise * item.qty;\n}\n\nexport function subtotal(items) {\n  if (!Array.isArray(items)) {\n    throw new Error(\"items must be an array\");\n  }\n  return items.reduce((sum, item) => sum + lineTotal(item), 0);\n}\n```\n\n## Public examples\n\nThese examples are also executed as tests. Further tests are hidden. They follow the same rules, including invalid input and boundaries.\n\nExample 1 (below the minimum points)\ninput: {\"subtotalPaise\":100000,\"points\":19}\noutput: {\"pointsUsed\":0,\"discountPaise\":0,\"totalPaise\":100000,\"reason\":\"BELOW_MINIMUM\"}\n\nExample 2 (a modest redemption)\ninput: {\"subtotalPaise\":100000,\"points\":20}\noutput: {\"pointsUsed\":20,\"discountPaise\":800,\"totalPaise\":99200,\"reason\":\"APPLIED\"}\n\n## Notes\n\n- Money is integer paise. Do not convert to rupees.\n- Dates are zero-padded `YYYY-MM-DD` and compare correctly as strings.\n- Timestamps, where used, are `YYYY-MM-DDTHH:mm:ssZ` and compare correctly as strings.\n- Return a plain object. Follow the reason codes exactly.\n- The evaluator loads your file from `src/loyalty.js` and imports existing modules from `src/` as well.\n",
+      "referenceSource": "// Reference solution. Hidden from the model under test.\nexport function quoteLoyalty({ subtotalPaise, points }) {\n  const PAISE_PER_POINT = 40;\n  const MIN_POINTS = 20;\n  const MAX_SHARE_BPS = 2000;\n  const MUTANT_IGNORE_CAP = false;\n\n  if (!Number.isInteger(subtotalPaise) || subtotalPaise < 0) {\n    return { pointsUsed: 0, discountPaise: 0, totalPaise: 0, reason: \"INVALID_SUBTOTAL\" };\n  }\n  if (!Number.isInteger(points) || points < 0) {\n    return { pointsUsed: 0, discountPaise: 0, totalPaise: subtotalPaise, reason: \"INVALID_POINTS\" };\n  }\n  if (points < MIN_POINTS) {\n    return { pointsUsed: 0, discountPaise: 0, totalPaise: subtotalPaise, reason: \"BELOW_MINIMUM\" };\n  }\n  const shareCap = MUTANT_IGNORE_CAP ? subtotalPaise : Math.floor((subtotalPaise * MAX_SHARE_BPS) / 10000);\n  const capped = Math.min(points * PAISE_PER_POINT, shareCap, subtotalPaise);\n  const pointsUsed = Math.floor(capped / PAISE_PER_POINT);\n  const discountPaise = pointsUsed * PAISE_PER_POINT;\n  if (pointsUsed === 0) {\n    return { pointsUsed: 0, discountPaise: 0, totalPaise: subtotalPaise, reason: \"NOTHING_TO_REDEEM\" };\n  }\n  return { pointsUsed, discountPaise, totalPaise: subtotalPaise - discountPaise, reason: \"APPLIED\" };\n}\n",
+      "mutantSource": "// Reference solution. Hidden from the model under test.\nexport function quoteLoyalty({ subtotalPaise, points }) {\n  const PAISE_PER_POINT = 40;\n  const MIN_POINTS = 20;\n  const MAX_SHARE_BPS = 2000;\n  const MUTANT_IGNORE_CAP = true;\n\n  if (!Number.isInteger(subtotalPaise) || subtotalPaise < 0) {\n    return { pointsUsed: 0, discountPaise: 0, totalPaise: 0, reason: \"INVALID_SUBTOTAL\" };\n  }\n  if (!Number.isInteger(points) || points < 0) {\n    return { pointsUsed: 0, discountPaise: 0, totalPaise: subtotalPaise, reason: \"INVALID_POINTS\" };\n  }\n  if (points < MIN_POINTS) {\n    return { pointsUsed: 0, discountPaise: 0, totalPaise: subtotalPaise, reason: \"BELOW_MINIMUM\" };\n  }\n  const shareCap = MUTANT_IGNORE_CAP ? subtotalPaise : Math.floor((subtotalPaise * MAX_SHARE_BPS) / 10000);\n  const capped = Math.min(points * PAISE_PER_POINT, shareCap, subtotalPaise);\n  const pointsUsed = Math.floor(capped / PAISE_PER_POINT);\n  const discountPaise = pointsUsed * PAISE_PER_POINT;\n  if (pointsUsed === 0) {\n    return { pointsUsed: 0, discountPaise: 0, totalPaise: subtotalPaise, reason: \"NOTHING_TO_REDEEM\" };\n  }\n  return { pointsUsed, discountPaise, totalPaise: subtotalPaise - discountPaise, reason: \"APPLIED\" };\n}\n",
+      "mutantReason": "The broken solution ignores the maximum share of the subtotal.",
+      "testSource": "import assert from \"node:assert/strict\";\nimport test from \"node:test\";\nimport { quoteLoyalty } from \"../src/loyalty.js\";\nimport { subtotal } from \"../src/pricing.js\";\n\nconst cases = [\n  {\n    \"name\": \"below the minimum points\",\n    \"visibility\": \"public\",\n    \"input\": {\n      \"subtotalPaise\": 100000,\n      \"points\": 19\n    },\n    \"expected\": {\n      \"pointsUsed\": 0,\n      \"discountPaise\": 0,\n      \"totalPaise\": 100000,\n      \"reason\": \"BELOW_MINIMUM\"\n    }\n  },\n  {\n    \"name\": \"a modest redemption\",\n    \"visibility\": \"public\",\n    \"input\": {\n      \"subtotalPaise\": 100000,\n      \"points\": 20\n    },\n    \"expected\": {\n      \"pointsUsed\": 20,\n      \"discountPaise\": 800,\n      \"totalPaise\": 99200,\n      \"reason\": \"APPLIED\"\n    }\n  },\n  {\n    \"name\": \"fractional points\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"subtotalPaise\": 100000,\n      \"points\": 10.5\n    },\n    \"expected\": {\n      \"pointsUsed\": 0,\n      \"discountPaise\": 0,\n      \"totalPaise\": 100000,\n      \"reason\": \"INVALID_POINTS\"\n    }\n  },\n  {\n    \"name\": \"share cap binds\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"subtotalPaise\": 100000,\n      \"points\": 5000\n    },\n    \"expected\": {\n      \"pointsUsed\": 500,\n      \"discountPaise\": 20000,\n      \"totalPaise\": 80000,\n      \"reason\": \"APPLIED\"\n    }\n  },\n  {\n    \"name\": \"basket too small to spend a point\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"subtotalPaise\": 30,\n      \"points\": 20\n    },\n    \"expected\": {\n      \"pointsUsed\": 0,\n      \"discountPaise\": 0,\n      \"totalPaise\": 30,\n      \"reason\": \"NOTHING_TO_REDEEM\"\n    }\n  },\n  {\n    \"name\": \"negative points\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"subtotalPaise\": 100000,\n      \"points\": -1\n    },\n    \"expected\": {\n      \"pointsUsed\": 0,\n      \"discountPaise\": 0,\n      \"totalPaise\": 100000,\n      \"reason\": \"INVALID_POINTS\"\n    }\n  }\n];\n\nfor (const current of cases) {\n  test(current.name + \" [\" + current.visibility + \"]\", () => {\n    assert.deepEqual(quoteLoyalty(current.input), current.expected);\n  });\n}\n\ntest(\"integration: subtotal() from src/pricing.js feeds quoteLoyalty\", () => {\n  const items = [{\"sku\":\"NM-LOYAL\",\"unitPricePaise\":25000,\"qty\":4}];\n  const sub = subtotal(items);\n  assert.equal(sub, 100000);\n  assert.deepEqual(quoteLoyalty({ subtotalPaise: sub, points: 25 }), {\"pointsUsed\":25,\"discountPaise\":1000,\"totalPaise\":99000,\"reason\":\"APPLIED\"});\n});\n",
+      "publicTestSource": "import assert from \"node:assert/strict\";\nimport test from \"node:test\";\nimport { quoteLoyalty } from \"../src/loyalty.js\";\nimport { subtotal } from \"../src/pricing.js\";\n\nconst cases = [\n  {\n    \"name\": \"below the minimum points\",\n    \"visibility\": \"public\",\n    \"input\": {\n      \"subtotalPaise\": 100000,\n      \"points\": 19\n    },\n    \"expected\": {\n      \"pointsUsed\": 0,\n      \"discountPaise\": 0,\n      \"totalPaise\": 100000,\n      \"reason\": \"BELOW_MINIMUM\"\n    }\n  },\n  {\n    \"name\": \"a modest redemption\",\n    \"visibility\": \"public\",\n    \"input\": {\n      \"subtotalPaise\": 100000,\n      \"points\": 20\n    },\n    \"expected\": {\n      \"pointsUsed\": 20,\n      \"discountPaise\": 800,\n      \"totalPaise\": 99200,\n      \"reason\": \"APPLIED\"\n    }\n  }\n];\n\nfor (const current of cases) {\n  test(current.name + \" [\" + current.visibility + \"]\", () => {\n    assert.deepEqual(quoteLoyalty(current.input), current.expected);\n  });\n}\n\n\n",
+      "publicCases": [
+        {
+          "name": "below the minimum points",
+          "visibility": "public",
+          "input": {
+            "subtotalPaise": 100000,
+            "points": 19
+          },
+          "expected": {
+            "pointsUsed": 0,
+            "discountPaise": 0,
+            "totalPaise": 100000,
+            "reason": "BELOW_MINIMUM"
+          }
+        },
+        {
+          "name": "a modest redemption",
+          "visibility": "public",
+          "input": {
+            "subtotalPaise": 100000,
+            "points": 20
+          },
+          "expected": {
+            "pointsUsed": 20,
+            "discountPaise": 800,
+            "totalPaise": 99200,
+            "reason": "APPLIED"
+          }
+        }
+      ],
+      "hiddenCaseCount": 4,
+      "params": {
+        "paisePerPoint": 40,
+        "minPoints": 20,
+        "maxShareBps": 2000
+      },
+      "validation": {
+        "reference": {
+          "passed": 7,
+          "failed": 0,
+          "exitCode": 0,
+          "timedOut": false,
+          "durationMs": 66,
+          "tests": [
+            {
+              "name": "below the minimum points [public]",
+              "status": "pass"
+            },
+            {
+              "name": "a modest redemption [public]",
+              "status": "pass"
+            },
+            {
+              "name": "fractional points [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "share cap binds [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "basket too small to spend a point [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "negative points [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "integration: subtotal() from src/pricing.js feeds quoteLoyalty",
+              "status": "pass"
+            }
+          ],
+          "stderr": ""
+        },
+        "mutant": {
+          "passed": 6,
+          "failed": 1,
+          "exitCode": 1,
+          "timedOut": false,
+          "durationMs": 68,
+          "tests": [
+            {
+              "name": "below the minimum points [public]",
+              "status": "pass"
+            },
+            {
+              "name": "a modest redemption [public]",
+              "status": "pass"
+            },
+            {
+              "name": "fractional points [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "share cap binds [hidden]",
+              "status": "fail",
+              "error": "Expected values to be strictly deep-equal:\n+ actual - expected\n{\n+   discountPaise: 100000,\n+   pointsUsed: 2500,\n-   discountPaise: 20000,\n-   pointsUsed: 500,\nreason: 'APPLIED',\n+   totalPaise: 0\n-   totalPaise: 80000\n}"
+            },
+            {
+              "name": "basket too small to spend a point [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "negative points [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "integration: subtotal() from src/pricing.js feeds quoteLoyalty",
+              "status": "pass"
+            }
+          ],
+          "stderr": ""
+        },
+        "referenceAccepted": true,
+        "mutantRejected": true
+      }
+    }
+  ]
+}

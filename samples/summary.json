@@ -1,0 +1,77 @@
+{
+  "note": "Counts were produced by scripts/write-sample.ts for seed 42. They describe that run only.",
+  "reports": [
+    {
+      "file": "samples/narmada-mart-seed-42.json",
+      "codebaseId": "narmada-mart",
+      "seed": 42,
+      "referenceAccepted": 4,
+      "mutantRejected": 4,
+      "total": 4,
+      "uniqueFamilies": 4,
+      "repeatMatch": true,
+      "tasks": [
+        {
+          "id": "0f0382c8b903e428",
+          "family": "discount-code",
+          "title": "Add 5% discount code HARVEST to Narmada Mart",
+          "difficulty": "intro"
+        },
+        {
+          "id": "b5d0c0b5236f8dcb",
+          "family": "gst-split",
+          "title": "Split Narmada Mart GST at 5%",
+          "difficulty": "standard"
+        },
+        {
+          "id": "823616ca9e92b5bb",
+          "family": "shipping-waiver",
+          "title": "Waive Narmada Mart shipping above a basket threshold",
+          "difficulty": "standard"
+        },
+        {
+          "id": "9a4b7fda87dd543a",
+          "family": "loyalty-redeem",
+          "title": "Redeem Narmada Mart loyalty points at checkout",
+          "difficulty": "standard"
+        }
+      ]
+    },
+    {
+      "file": "samples/pune-library-seed-42.json",
+      "codebaseId": "pune-library",
+      "seed": 42,
+      "referenceAccepted": 4,
+      "mutantRejected": 4,
+      "total": 4,
+      "uniqueFamilies": 4,
+      "repeatMatch": true,
+      "tasks": [
+        {
+          "id": "96a7a7cb39acff63",
+          "family": "late-fine",
+          "title": "Charge Pune Central Library late fines",
+          "difficulty": "adversarial"
+        },
+        {
+          "id": "68b96db751b671c0",
+          "family": "membership-freeze",
+          "title": "Honour a Pune Central Library membership freeze",
+          "difficulty": "standard"
+        },
+        {
+          "id": "219d438a9fc2bacc",
+          "family": "borrow-limit",
+          "title": "Enforce Pune Central Library borrow limits",
+          "difficulty": "intro"
+        },
+        {
+          "id": "9e3a5f5bc512590d",
+          "family": "reservation-hold",
+          "title": "Decide whether hold M-1042 can be picked up",
+          "difficulty": "adversarial"
+        }
+      ]
+    }
+  ]
+}

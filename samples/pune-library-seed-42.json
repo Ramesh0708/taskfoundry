@@ -1,0 +1,644 @@
+{
+  "id": "1b0acdd1-a569-40de-a835-013c5a35e855",
+  "generatedAt": "2026-12-03T15:24:33.462Z",
+  "codebaseId": "pune-library",
+  "codebaseName": "Pune Central Library",
+  "seed": 42,
+  "count": 4,
+  "llm": {
+    "mode": "template",
+    "model": null,
+    "note": "Prompts were rendered from the spec. No model was called."
+  },
+  "repeatability": {
+    "canonicalHash": "5fcc8541c52bc269e6f3c59ed01e646d9bca849442bf66715a8ac96f305b4d00",
+    "secondHash": "5fcc8541c52bc269e6f3c59ed01e646d9bca849442bf66715a8ac96f305b4d00",
+    "match": true
+  },
+  "variation": {
+    "taskCount": 4,
+    "uniqueFamilies": 4,
+    "uniqueTaskIds": 4,
+    "parameterisedTasks": 4,
+    "sameFamilyNextSeedDiffers": true
+  },
+  "validation": {
+    "referenceAccepted": 4,
+    "mutantRejected": 4,
+    "total": 4
+  },
+  "tasks": [
+    {
+      "id": "96a7a7cb39acff63",
+      "seed": 1131398360,
+      "family": "late-fine",
+      "familyTitle": "Late fines",
+      "difficulty": "adversarial",
+      "title": "Charge Pune Central Library late fines",
+      "summary": "Grace is 1 days. After that, public readers pay 350 paise per day up to 2000. Students pay 75% of that raw fine. Staff are waived.",
+      "variation": "parameters",
+      "requirements": [
+        "R1. If daysLate is not a non-negative integer, return { finePaise: 0, reason: \"INVALID_DAYS\" }.",
+        "R2. memberTier must be \"student\", \"public\", or \"staff\". Otherwise return { finePaise: 0, reason: \"UNKNOWN_TIER\" }.",
+        "R3. Staff are not fined. Return { finePaise: 0, reason: \"STAFF_WAIVED\" }.",
+        "R4. If daysLate is less than or equal to 1, return { finePaise: 0, reason: \"WITHIN_GRACE\" }.",
+        "R5. Billable days are daysLate - 1. Raw fine is billable days times 350. For students, floor the raw fine times 7500 / 10000.",
+        "R6. If the raw fine is greater than 2000, return { finePaise: 2000, reason: \"CAPPED\" }. Otherwise return { finePaise: raw, reason: \"CHARGED\" }.",
+        "R7. Apply the checks in the order R1, R2, R3, R4, R5, R6."
+      ],
+      "touchpoints": [
+        "src/lending.js"
+      ],
+      "exportName": "quoteFine",
+      "solutionFilename": "fine.js",
+      "signature": "quoteFine({ daysLate, memberTier })",
+      "prompt": "# Charge Pune Central Library late fines\n\nRepository: Pune Central Library (fictional demo data).\n\nGrace is 1 days. After that, public readers pay 350 paise per day up to 2000. Students pay 75% of that raw fine. Staff are waived.\n\nAdd `fine.js` under `src/`. Do not modify the existing files.\nExport `quoteFine` with this call shape:\n\n```js\nquoteFine({ daysLate, memberTier })\n```\n\n## Rules\n\nR1. If daysLate is not a non-negative integer, return { finePaise: 0, reason: \"INVALID_DAYS\" }.\nR2. memberTier must be \"student\", \"public\", or \"staff\". Otherwise return { finePaise: 0, reason: \"UNKNOWN_TIER\" }.\nR3. Staff are not fined. Return { finePaise: 0, reason: \"STAFF_WAIVED\" }.\nR4. If daysLate is less than or equal to 1, return { finePaise: 0, reason: \"WITHIN_GRACE\" }.\nR5. Billable days are daysLate - 1. Raw fine is billable days times 350. For students, floor the raw fine times 7500 / 10000.\nR6. If the raw fine is greater than 2000, return { finePaise: 2000, reason: \"CAPPED\" }. Otherwise return { finePaise: raw, reason: \"CHARGED\" }.\nR7. Apply the checks in the order R1, R2, R3, R4, R5, R6.\n\n## Existing code\n\n### Existing file: src/lending.js\n\n```js\n/**\n * Loan helpers for the fictional Pune Central Library desk.\n * Reference-only books do not leave the room.\n */\n\nexport function membershipTier(member) {\n  if (!member || typeof member.tier !== \"string\") {\n    throw new Error(\"member.tier is required\");\n  }\n  return member.tier;\n}\n\nexport function isReferenceOnly(book) {\n  return Boolean(book && book.referenceOnly === true);\n}\n\nexport function copiesAvailable(book) {\n  if (!book || !Number.isInteger(book.copiesOnShelf) || book.copiesOnShelf < 0) {\n    throw new Error(\"copiesOnShelf must be a non-negative integer\");\n  }\n  return book.copiesOnShelf;\n}\n\nexport function loanPeriodDays(member, book) {\n  if (isReferenceOnly(book)) return 0;\n  const tier = membershipTier(member);\n  if (tier === \"staff\") return 28;\n  if (tier === \"student\") return 14;\n  if (tier === \"public\") return 21;\n  throw new Error(\"unknown membership tier\");\n}\n```\n\n## Public examples\n\nThese examples are also executed as tests. Further tests are hidden. They follow the same rules, including invalid input and boundaries.\n\nExample 1 (within grace)\ninput: {\"daysLate\":1,\"memberTier\":\"public\"}\noutput: {\"finePaise\":0,\"reason\":\"WITHIN_GRACE\"}\n\nExample 2 (one billable public day)\ninput: {\"daysLate\":2,\"memberTier\":\"public\"}\noutput: {\"finePaise\":350,\"reason\":\"CHARGED\"}\n\n## Notes\n\n- Money is integer paise. Do not convert to rupees.\n- Dates are zero-padded `YYYY-MM-DD` and compare correctly as strings.\n- Timestamps, where used, are `YYYY-MM-DDTHH:mm:ssZ` and compare correctly as strings.\n- Return a plain object. Follow the reason codes exactly.\n- The evaluator loads your file from `src/fine.js` and imports existing modules from `src/` as well.\n",
+      "referenceSource": "// Reference solution. Hidden from the model under test.\nexport function quoteFine({ daysLate, memberTier }) {\n  const GRACE_DAYS = 1;\n  const PER_DAY_PAISE = 350;\n  const CAP_PAISE = 2000;\n  const STUDENT_MULTIPLIER_BPS = 7500;\n  const MUTANT_IGNORE_CAP = false;\n\n  if (!Number.isInteger(daysLate) || daysLate < 0) {\n    return { finePaise: 0, reason: \"INVALID_DAYS\" };\n  }\n  if (memberTier !== \"student\" && memberTier !== \"public\" && memberTier !== \"staff\") {\n    return { finePaise: 0, reason: \"UNKNOWN_TIER\" };\n  }\n  if (memberTier === \"staff\") return { finePaise: 0, reason: \"STAFF_WAIVED\" };\n  if (daysLate <= GRACE_DAYS) return { finePaise: 0, reason: \"WITHIN_GRACE\" };\n  let raw = (daysLate - GRACE_DAYS) * PER_DAY_PAISE;\n  if (memberTier === \"student\") raw = Math.floor((raw * STUDENT_MULTIPLIER_BPS) / 10000);\n  if (!MUTANT_IGNORE_CAP && raw > CAP_PAISE) return { finePaise: CAP_PAISE, reason: \"CAPPED\" };\n  return { finePaise: raw, reason: \"CHARGED\" };\n}\n",
+      "mutantSource": "// Reference solution. Hidden from the model under test.\nexport function quoteFine({ daysLate, memberTier }) {\n  const GRACE_DAYS = 1;\n  const PER_DAY_PAISE = 350;\n  const CAP_PAISE = 2000;\n  const STUDENT_MULTIPLIER_BPS = 7500;\n  const MUTANT_IGNORE_CAP = true;\n\n  if (!Number.isInteger(daysLate) || daysLate < 0) {\n    return { finePaise: 0, reason: \"INVALID_DAYS\" };\n  }\n  if (memberTier !== \"student\" && memberTier !== \"public\" && memberTier !== \"staff\") {\n    return { finePaise: 0, reason: \"UNKNOWN_TIER\" };\n  }\n  if (memberTier === \"staff\") return { finePaise: 0, reason: \"STAFF_WAIVED\" };\n  if (daysLate <= GRACE_DAYS) return { finePaise: 0, reason: \"WITHIN_GRACE\" };\n  let raw = (daysLate - GRACE_DAYS) * PER_DAY_PAISE;\n  if (memberTier === \"student\") raw = Math.floor((raw * STUDENT_MULTIPLIER_BPS) / 10000);\n  if (!MUTANT_IGNORE_CAP && raw > CAP_PAISE) return { finePaise: CAP_PAISE, reason: \"CAPPED\" };\n  return { finePaise: raw, reason: \"CHARGED\" };\n}\n",
+      "mutantReason": "The broken solution does not cap the fine.",
+      "testSource": "import assert from \"node:assert/strict\";\nimport test from \"node:test\";\nimport { quoteFine } from \"../src/fine.js\";\nimport { loanPeriodDays } from \"../src/lending.js\";\n\nconst cases = [\n  {\n    \"name\": \"within grace\",\n    \"visibility\": \"public\",\n    \"input\": {\n      \"daysLate\": 1,\n      \"memberTier\": \"public\"\n    },\n    \"expected\": {\n      \"finePaise\": 0,\n      \"reason\": \"WITHIN_GRACE\"\n    }\n  },\n  {\n    \"name\": \"one billable public day\",\n    \"visibility\": \"public\",\n    \"input\": {\n      \"daysLate\": 2,\n      \"memberTier\": \"public\"\n    },\n    \"expected\": {\n      \"finePaise\": 350,\n      \"reason\": \"CHARGED\"\n    }\n  },\n  {\n    \"name\": \"student discount on the same lateness\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"daysLate\": 2,\n      \"memberTier\": \"student\"\n    },\n    \"expected\": {\n      \"finePaise\": 262,\n      \"reason\": \"CHARGED\"\n    }\n  },\n  {\n    \"name\": \"staff are waived\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"daysLate\": 40,\n      \"memberTier\": \"staff\"\n    },\n    \"expected\": {\n      \"finePaise\": 0,\n      \"reason\": \"STAFF_WAIVED\"\n    }\n  },\n  {\n    \"name\": \"public fine hits the cap\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"daysLate\": 81,\n      \"memberTier\": \"public\"\n    },\n    \"expected\": {\n      \"finePaise\": 2000,\n      \"reason\": \"CAPPED\"\n    }\n  },\n  {\n    \"name\": \"unknown tier\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"daysLate\": 4,\n      \"memberTier\": \"guest\"\n    },\n    \"expected\": {\n      \"finePaise\": 0,\n      \"reason\": \"UNKNOWN_TIER\"\n    }\n  },\n  {\n    \"name\": \"negative days\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"daysLate\": -1,\n      \"memberTier\": \"public\"\n    },\n    \"expected\": {\n      \"finePaise\": 0,\n      \"reason\": \"INVALID_DAYS\"\n    }\n  }\n];\n\nfor (const current of cases) {\n  test(current.name + \" [\" + current.visibility + \"]\", () => {\n    assert.deepEqual(quoteFine(current.input), current.expected);\n  });\n}\n\ntest(\"integration: daysLate taken from loanPeriodDays() for a public loan\", () => {\n  const period = loanPeriodDays({ tier: \"public\" }, { referenceOnly: false });\n  assert.equal(period, 21);\n  assert.deepEqual(quoteFine({ daysLate: period, memberTier: \"public\" }), {\"finePaise\":2000,\"reason\":\"CAPPED\"});\n});\n",
+      "publicTestSource": "import assert from \"node:assert/strict\";\nimport test from \"node:test\";\nimport { quoteFine } from \"../src/fine.js\";\nimport { loanPeriodDays } from \"../src/lending.js\";\n\nconst cases = [\n  {\n    \"name\": \"within grace\",\n    \"visibility\": \"public\",\n    \"input\": {\n      \"daysLate\": 1,\n      \"memberTier\": \"public\"\n    },\n    \"expected\": {\n      \"finePaise\": 0,\n      \"reason\": \"WITHIN_GRACE\"\n    }\n  },\n  {\n    \"name\": \"one billable public day\",\n    \"visibility\": \"public\",\n    \"input\": {\n      \"daysLate\": 2,\n      \"memberTier\": \"public\"\n    },\n    \"expected\": {\n      \"finePaise\": 350,\n      \"reason\": \"CHARGED\"\n    }\n  }\n];\n\nfor (const current of cases) {\n  test(current.name + \" [\" + current.visibility + \"]\", () => {\n    assert.deepEqual(quoteFine(current.input), current.expected);\n  });\n}\n\n\n",
+      "publicCases": [
+        {
+          "name": "within grace",
+          "visibility": "public",
+          "input": {
+            "daysLate": 1,
+            "memberTier": "public"
+          },
+          "expected": {
+            "finePaise": 0,
+            "reason": "WITHIN_GRACE"
+          }
+        },
+        {
+          "name": "one billable public day",
+          "visibility": "public",
+          "input": {
+            "daysLate": 2,
+            "memberTier": "public"
+          },
+          "expected": {
+            "finePaise": 350,
+            "reason": "CHARGED"
+          }
+        }
+      ],
+      "hiddenCaseCount": 5,
+      "params": {
+        "graceDays": 1,
+        "perDayPaise": 350,
+        "capPaise": 2000,
+        "studentMultiplierBps": 7500
+      },
+      "validation": {
+        "reference": {
+          "passed": 8,
+          "failed": 0,
+          "exitCode": 0,
+          "timedOut": false,
+          "durationMs": 83,
+          "tests": [
+            {
+              "name": "within grace [public]",
+              "status": "pass"
+            },
+            {
+              "name": "one billable public day [public]",
+              "status": "pass"
+            },
+            {
+              "name": "student discount on the same lateness [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "staff are waived [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "public fine hits the cap [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "unknown tier [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "negative days [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "integration: daysLate taken from loanPeriodDays() for a public loan",
+              "status": "pass"
+            }
+          ],
+          "stderr": ""
+        },
+        "mutant": {
+          "passed": 6,
+          "failed": 2,
+          "exitCode": 1,
+          "timedOut": false,
+          "durationMs": 75,
+          "tests": [
+            {
+              "name": "within grace [public]",
+              "status": "pass"
+            },
+            {
+              "name": "one billable public day [public]",
+              "status": "pass"
+            },
+            {
+              "name": "student discount on the same lateness [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "staff are waived [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "public fine hits the cap [hidden]",
+              "status": "fail",
+              "error": "Expected values to be strictly deep-equal:\n+ actual - expected\n{\n+   finePaise: 28000,\n+   reason: 'CHARGED'\n-   finePaise: 2000,\n-   reason: 'CAPPED'\n}"
+            },
+            {
+              "name": "unknown tier [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "negative days [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "integration: daysLate taken from loanPeriodDays() for a public loan",
+              "status": "fail",
+              "error": "Expected values to be strictly deep-equal:\n+ actual - expected\n{\n+   finePaise: 7000,\n+   reason: 'CHARGED'\n-   finePaise: 2000,\n-   reason: 'CAPPED'\n}"
+            }
+          ],
+          "stderr": ""
+        },
+        "referenceAccepted": true,
+        "mutantRejected": true
+      }
+    },
+    {
+      "id": "68b96db751b671c0",
+      "seed": 2261092306,
+      "family": "membership-freeze",
+      "familyTitle": "Membership freeze",
+      "difficulty": "standard",
+      "title": "Honour a Pune Central Library membership freeze",
+      "summary": "Freeze dates 2026-09-10 through 2026-09-24 are inclusive for every tier, including staff.",
+      "variation": "parameters",
+      "requirements": [
+        "R1. frozenFrom, frozenUntil, and onDate must match /^\\d{4}-\\d{2}-\\d{2}$/. Otherwise return { allowed: false, reason: \"INVALID_DATE\" }.",
+        "R2. If frozenFrom is strictly after frozenUntil, return { allowed: false, reason: \"INVALID_RANGE\" }.",
+        "R3. tier must be \"student\", \"public\", or \"staff\". Otherwise return { allowed: false, reason: \"UNKNOWN_TIER\" }.",
+        "R4. A date is inside the freeze when it is greater than or equal to frozenFrom and less than or equal to frozenUntil.",
+        "R5. No tier can borrow during a freeze. If the date is inside the freeze, return { allowed: false, reason: \"FROZEN\" }.",
+        "R6. If the date is outside the freeze, return { allowed: true, reason: \"ALLOWED\" }.",
+        "R7. Apply the checks in the order R1, R2, R3, then the freeze rules."
+      ],
+      "touchpoints": [
+        "src/lending.js"
+      ],
+      "exportName": "borrowWindow",
+      "solutionFilename": "freeze.js",
+      "signature": "borrowWindow({ tier, frozenFrom, frozenUntil, onDate })",
+      "prompt": "# Honour a Pune Central Library membership freeze\n\nRepository: Pune Central Library (fictional demo data).\n\nFreeze dates 2026-09-10 through 2026-09-24 are inclusive for every tier, including staff.\n\nAdd `freeze.js` under `src/`. Do not modify the existing files.\nExport `borrowWindow` with this call shape:\n\n```js\nborrowWindow({ tier, frozenFrom, frozenUntil, onDate })\n```\n\n## Rules\n\nR1. frozenFrom, frozenUntil, and onDate must match /^\\d{4}-\\d{2}-\\d{2}$/. Otherwise return { allowed: false, reason: \"INVALID_DATE\" }.\nR2. If frozenFrom is strictly after frozenUntil, return { allowed: false, reason: \"INVALID_RANGE\" }.\nR3. tier must be \"student\", \"public\", or \"staff\". Otherwise return { allowed: false, reason: \"UNKNOWN_TIER\" }.\nR4. A date is inside the freeze when it is greater than or equal to frozenFrom and less than or equal to frozenUntil.\nR5. No tier can borrow during a freeze. If the date is inside the freeze, return { allowed: false, reason: \"FROZEN\" }.\nR6. If the date is outside the freeze, return { allowed: true, reason: \"ALLOWED\" }.\nR7. Apply the checks in the order R1, R2, R3, then the freeze rules.\n\n## Existing code\n\n### Existing file: src/lending.js\n\n```js\n/**\n * Loan helpers for the fictional Pune Central Library desk.\n * Reference-only books do not leave the room.\n */\n\nexport function membershipTier(member) {\n  if (!member || typeof member.tier !== \"string\") {\n    throw new Error(\"member.tier is required\");\n  }\n  return member.tier;\n}\n\nexport function isReferenceOnly(book) {\n  return Boolean(book && book.referenceOnly === true);\n}\n\nexport function copiesAvailable(book) {\n  if (!book || !Number.isInteger(book.copiesOnShelf) || book.copiesOnShelf < 0) {\n    throw new Error(\"copiesOnShelf must be a non-negative integer\");\n  }\n  return book.copiesOnShelf;\n}\n\nexport function loanPeriodDays(member, book) {\n  if (isReferenceOnly(book)) return 0;\n  const tier = membershipTier(member);\n  if (tier === \"staff\") return 28;\n  if (tier === \"student\") return 14;\n  if (tier === \"public\") return 21;\n  throw new Error(\"unknown membership tier\");\n}\n```\n\n## Public examples\n\nThese examples are also executed as tests. Further tests are hidden. They follow the same rules, including invalid input and boundaries.\n\nExample 1 (public reader before the freeze)\ninput: {\"tier\":\"public\",\"frozenFrom\":\"2026-09-10\",\"frozenUntil\":\"2026-09-24\",\"onDate\":\"2026-09-09\"}\noutput: {\"allowed\":true,\"reason\":\"ALLOWED\"}\n\nExample 2 (public reader on the first frozen day)\ninput: {\"tier\":\"public\",\"frozenFrom\":\"2026-09-10\",\"frozenUntil\":\"2026-09-24\",\"onDate\":\"2026-09-10\"}\noutput: {\"allowed\":false,\"reason\":\"FROZEN\"}\n\n## Notes\n\n- Money is integer paise. Do not convert to rupees.\n- Dates are zero-padded `YYYY-MM-DD` and compare correctly as strings.\n- Timestamps, where used, are `YYYY-MM-DDTHH:mm:ssZ` and compare correctly as strings.\n- Return a plain object. Follow the reason codes exactly.\n- The evaluator loads your file from `src/freeze.js` and imports existing modules from `src/` as well.\n",
+      "referenceSource": "// Reference solution. Hidden from the model under test.\nexport function borrowWindow({ tier, frozenFrom, frozenUntil, onDate }) {\n  const STAFF_BYPASS = false;\n  const MUTANT_EXCLUSIVE_UNTIL = false;\n  const DAY = /^\\d{4}-\\d{2}-\\d{2}$/;\n\n  if (![frozenFrom, frozenUntil, onDate].every((date) => typeof date === \"string\" && DAY.test(date))) {\n    return { allowed: false, reason: \"INVALID_DATE\" };\n  }\n  if (frozenFrom > frozenUntil) return { allowed: false, reason: \"INVALID_RANGE\" };\n  if (tier !== \"student\" && tier !== \"public\" && tier !== \"staff\") {\n    return { allowed: false, reason: \"UNKNOWN_TIER\" };\n  }\n  const frozen = frozenFrom <= onDate && (MUTANT_EXCLUSIVE_UNTIL ? onDate < frozenUntil : onDate <= frozenUntil);\n  if (frozen && STAFF_BYPASS && tier === \"staff\") return { allowed: true, reason: \"STAFF_BYPASS\" };\n  if (frozen) return { allowed: false, reason: \"FROZEN\" };\n  return { allowed: true, reason: \"ALLOWED\" };\n}\n",
+      "mutantSource": "// Reference solution. Hidden from the model under test.\nexport function borrowWindow({ tier, frozenFrom, frozenUntil, onDate }) {\n  const STAFF_BYPASS = false;\n  const MUTANT_EXCLUSIVE_UNTIL = true;\n  const DAY = /^\\d{4}-\\d{2}-\\d{2}$/;\n\n  if (![frozenFrom, frozenUntil, onDate].every((date) => typeof date === \"string\" && DAY.test(date))) {\n    return { allowed: false, reason: \"INVALID_DATE\" };\n  }\n  if (frozenFrom > frozenUntil) return { allowed: false, reason: \"INVALID_RANGE\" };\n  if (tier !== \"student\" && tier !== \"public\" && tier !== \"staff\") {\n    return { allowed: false, reason: \"UNKNOWN_TIER\" };\n  }\n  const frozen = frozenFrom <= onDate && (MUTANT_EXCLUSIVE_UNTIL ? onDate < frozenUntil : onDate <= frozenUntil);\n  if (frozen && STAFF_BYPASS && tier === \"staff\") return { allowed: true, reason: \"STAFF_BYPASS\" };\n  if (frozen) return { allowed: false, reason: \"FROZEN\" };\n  return { allowed: true, reason: \"ALLOWED\" };\n}\n",
+      "mutantReason": "The broken solution treats the last freeze date as already open.",
+      "testSource": "import assert from \"node:assert/strict\";\nimport test from \"node:test\";\nimport { borrowWindow } from \"../src/freeze.js\";\nimport { membershipTier } from \"../src/lending.js\";\n\nconst cases = [\n  {\n    \"name\": \"public reader before the freeze\",\n    \"visibility\": \"public\",\n    \"input\": {\n      \"tier\": \"public\",\n      \"frozenFrom\": \"2026-09-10\",\n      \"frozenUntil\": \"2026-09-24\",\n      \"onDate\": \"2026-09-09\"\n    },\n    \"expected\": {\n      \"allowed\": true,\n      \"reason\": \"ALLOWED\"\n    }\n  },\n  {\n    \"name\": \"public reader on the first frozen day\",\n    \"visibility\": \"public\",\n    \"input\": {\n      \"tier\": \"public\",\n      \"frozenFrom\": \"2026-09-10\",\n      \"frozenUntil\": \"2026-09-24\",\n      \"onDate\": \"2026-09-10\"\n    },\n    \"expected\": {\n      \"allowed\": false,\n      \"reason\": \"FROZEN\"\n    }\n  },\n  {\n    \"name\": \"public reader on the last frozen day\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"tier\": \"public\",\n      \"frozenFrom\": \"2026-09-10\",\n      \"frozenUntil\": \"2026-09-24\",\n      \"onDate\": \"2026-09-24\"\n    },\n    \"expected\": {\n      \"allowed\": false,\n      \"reason\": \"FROZEN\"\n    }\n  },\n  {\n    \"name\": \"day after the freeze\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"tier\": \"student\",\n      \"frozenFrom\": \"2026-09-10\",\n      \"frozenUntil\": \"2026-09-24\",\n      \"onDate\": \"2026-09-25\"\n    },\n    \"expected\": {\n      \"allowed\": true,\n      \"reason\": \"ALLOWED\"\n    }\n  },\n  {\n    \"name\": \"staff during the freeze\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"tier\": \"staff\",\n      \"frozenFrom\": \"2026-09-10\",\n      \"frozenUntil\": \"2026-09-24\",\n      \"onDate\": \"2026-09-24\"\n    },\n    \"expected\": {\n      \"allowed\": false,\n      \"reason\": \"FROZEN\"\n    }\n  },\n  {\n    \"name\": \"reversed range\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"tier\": \"public\",\n      \"frozenFrom\": \"2026-09-24\",\n      \"frozenUntil\": \"2026-09-10\",\n      \"onDate\": \"2026-09-10\"\n    },\n    \"expected\": {\n      \"allowed\": false,\n      \"reason\": \"INVALID_RANGE\"\n    }\n  },\n  {\n    \"name\": \"slashed date\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"tier\": \"public\",\n      \"frozenFrom\": \"2026/08/01\",\n      \"frozenUntil\": \"2026-09-24\",\n      \"onDate\": \"2026-09-10\"\n    },\n    \"expected\": {\n      \"allowed\": false,\n      \"reason\": \"INVALID_DATE\"\n    }\n  }\n];\n\nfor (const current of cases) {\n  test(current.name + \" [\" + current.visibility + \"]\", () => {\n    assert.deepEqual(borrowWindow(current.input), current.expected);\n  });\n}\n\ntest(\"integration: tier comes from membershipTier()\", () => {\n  const tier = membershipTier({\"id\":\"M-0177\",\"name\":\"Leela Deshpande\",\"tier\":\"staff\"});\n  assert.equal(tier, \"staff\");\n  assert.deepEqual(borrowWindow({\n    tier,\n    frozenFrom: \"2026-09-10\",\n    frozenUntil: \"2026-09-24\",\n    onDate: \"2026-09-10\",\n  }), {\"allowed\":false,\"reason\":\"FROZEN\"});\n});\n",
+      "publicTestSource": "import assert from \"node:assert/strict\";\nimport test from \"node:test\";\nimport { borrowWindow } from \"../src/freeze.js\";\nimport { membershipTier } from \"../src/lending.js\";\n\nconst cases = [\n  {\n    \"name\": \"public reader before the freeze\",\n    \"visibility\": \"public\",\n    \"input\": {\n      \"tier\": \"public\",\n      \"frozenFrom\": \"2026-09-10\",\n      \"frozenUntil\": \"2026-09-24\",\n      \"onDate\": \"2026-09-09\"\n    },\n    \"expected\": {\n      \"allowed\": true,\n      \"reason\": \"ALLOWED\"\n    }\n  },\n  {\n    \"name\": \"public reader on the first frozen day\",\n    \"visibility\": \"public\",\n    \"input\": {\n      \"tier\": \"public\",\n      \"frozenFrom\": \"2026-09-10\",\n      \"frozenUntil\": \"2026-09-24\",\n      \"onDate\": \"2026-09-10\"\n    },\n    \"expected\": {\n      \"allowed\": false,\n      \"reason\": \"FROZEN\"\n    }\n  }\n];\n\nfor (const current of cases) {\n  test(current.name + \" [\" + current.visibility + \"]\", () => {\n    assert.deepEqual(borrowWindow(current.input), current.expected);\n  });\n}\n\n\n",
+      "publicCases": [
+        {
+          "name": "public reader before the freeze",
+          "visibility": "public",
+          "input": {
+            "tier": "public",
+            "frozenFrom": "2026-09-10",
+            "frozenUntil": "2026-09-24",
+            "onDate": "2026-09-09"
+          },
+          "expected": {
+            "allowed": true,
+            "reason": "ALLOWED"
+          }
+        },
+        {
+          "name": "public reader on the first frozen day",
+          "visibility": "public",
+          "input": {
+            "tier": "public",
+            "frozenFrom": "2026-09-10",
+            "frozenUntil": "2026-09-24",
+            "onDate": "2026-09-10"
+          },
+          "expected": {
+            "allowed": false,
+            "reason": "FROZEN"
+          }
+        }
+      ],
+      "hiddenCaseCount": 5,
+      "params": {
+        "staffBypass": false,
+        "frozenFrom": "2026-09-10",
+        "frozenUntil": "2026-09-24"
+      },
+      "validation": {
+        "reference": {
+          "passed": 8,
+          "failed": 0,
+          "exitCode": 0,
+          "timedOut": false,
+          "durationMs": 75,
+          "tests": [
+            {
+              "name": "public reader before the freeze [public]",
+              "status": "pass"
+            },
+            {
+              "name": "public reader on the first frozen day [public]",
+              "status": "pass"
+            },
+            {
+              "name": "public reader on the last frozen day [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "day after the freeze [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "staff during the freeze [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "reversed range [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "slashed date [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "integration: tier comes from membershipTier()",
+              "status": "pass"
+            }
+          ],
+          "stderr": ""
+        },
+        "mutant": {
+          "passed": 6,
+          "failed": 2,
+          "exitCode": 1,
+          "timedOut": false,
+          "durationMs": 75,
+          "tests": [
+            {
+              "name": "public reader before the freeze [public]",
+              "status": "pass"
+            },
+            {
+              "name": "public reader on the first frozen day [public]",
+              "status": "pass"
+            },
+            {
+              "name": "public reader on the last frozen day [hidden]",
+              "status": "fail",
+              "error": "Expected values to be strictly deep-equal:\n+ actual - expected\n{\n+   allowed: true,\n+   reason: 'ALLOWED'\n-   allowed: false,\n-   reason: 'FROZEN'\n}"
+            },
+            {
+              "name": "day after the freeze [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "staff during the freeze [hidden]",
+              "status": "fail",
+              "error": "Expected values to be strictly deep-equal:\n+ actual - expected\n{\n+   allowed: true,\n+   reason: 'ALLOWED'\n-   allowed: false,\n-   reason: 'FROZEN'\n}"
+            },
+            {
+              "name": "reversed range [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "slashed date [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "integration: tier comes from membershipTier()",
+              "status": "pass"
+            }
+          ],
+          "stderr": ""
+        },
+        "referenceAccepted": true,
+        "mutantRejected": true
+      }
+    },
+    {
+      "id": "219d438a9fc2bacc",
+      "seed": 3490764696,
+      "family": "borrow-limit",
+      "familyTitle": "Borrow limits",
+      "difficulty": "intro",
+      "title": "Enforce Pune Central Library borrow limits",
+      "summary": "Students may hold 2 books, public readers 4, and staff 10. Reference-only books stay in the room.",
+      "variation": "parameters",
+      "requirements": [
+        "R1. tier must be \"student\", \"public\", or \"staff\". Otherwise return { allowed: false, reason: \"UNKNOWN_TIER\" }.",
+        "R2. If openLoans is not a non-negative integer, return { allowed: false, reason: \"INVALID_LOANS\" }.",
+        "R3. If referenceOnly is true, return { allowed: false, reason: \"REFERENCE_ONLY\" }.",
+        "R4. Limits are student 2, public 4, and staff 10. If openLoans is greater than or equal to that limit, return { allowed: false, reason: \"AT_LIMIT\" }.",
+        "R5. Otherwise return { allowed: true, reason: \"ALLOWED\" }.",
+        "R6. Apply the checks in the order R1, R2, R3, R4, R5."
+      ],
+      "touchpoints": [
+        "src/lending.js",
+        "src/catalog.js"
+      ],
+      "exportName": "canBorrow",
+      "solutionFilename": "borrow.js",
+      "signature": "canBorrow({ tier, openLoans, referenceOnly })",
+      "prompt": "# Enforce Pune Central Library borrow limits\n\nRepository: Pune Central Library (fictional demo data).\n\nStudents may hold 2 books, public readers 4, and staff 10. Reference-only books stay in the room.\n\nAdd `borrow.js` under `src/`. Do not modify the existing files.\nExport `canBorrow` with this call shape:\n\n```js\ncanBorrow({ tier, openLoans, referenceOnly })\n```\n\n## Rules\n\nR1. tier must be \"student\", \"public\", or \"staff\". Otherwise return { allowed: false, reason: \"UNKNOWN_TIER\" }.\nR2. If openLoans is not a non-negative integer, return { allowed: false, reason: \"INVALID_LOANS\" }.\nR3. If referenceOnly is true, return { allowed: false, reason: \"REFERENCE_ONLY\" }.\nR4. Limits are student 2, public 4, and staff 10. If openLoans is greater than or equal to that limit, return { allowed: false, reason: \"AT_LIMIT\" }.\nR5. Otherwise return { allowed: true, reason: \"ALLOWED\" }.\nR6. Apply the checks in the order R1, R2, R3, R4, R5.\n\n## Existing code\n\n### Existing file: src/lending.js\n\n```js\n/**\n * Loan helpers for the fictional Pune Central Library desk.\n * Reference-only books do not leave the room.\n */\n\nexport function membershipTier(member) {\n  if (!member || typeof member.tier !== \"string\") {\n    throw new Error(\"member.tier is required\");\n  }\n  return member.tier;\n}\n\nexport function isReferenceOnly(book) {\n  return Boolean(book && book.referenceOnly === true);\n}\n\nexport function copiesAvailable(book) {\n  if (!book || !Number.isInteger(book.copiesOnShelf) || book.copiesOnShelf < 0) {\n    throw new Error(\"copiesOnShelf must be a non-negative integer\");\n  }\n  return book.copiesOnShelf;\n}\n\nexport function loanPeriodDays(member, book) {\n  if (isReferenceOnly(book)) return 0;\n  const tier = membershipTier(member);\n  if (tier === \"staff\") return 28;\n  if (tier === \"student\") return 14;\n  if (tier === \"public\") return 21;\n  throw new Error(\"unknown membership tier\");\n}\n```\n\n### Existing file: src/catalog.js\n\n```js\n/** Fictional shelves and membership cards. */\nexport const books = [\n  { id: \"PCL-014\", title: \"Deccan Rivers\", referenceOnly: false, copiesOnShelf: 2 },\n  { id: \"PCL-088\", title: \"Pune Property Survey 1924\", referenceOnly: true, copiesOnShelf: 1 },\n  { id: \"PCL-103\", title: \"Workshop Arithmetic\", referenceOnly: false, copiesOnShelf: 0 },\n];\n\nexport const members = [\n  { id: \"M-1042\", name: \"Asha Kulkarni\", tier: \"public\" },\n  { id: \"M-2201\", name: \"Imran Shaikh\", tier: \"student\" },\n  { id: \"M-0177\", name: \"Leela Deshpande\", tier: \"staff\" },\n];\n```\n\n## Public examples\n\nThese examples are also executed as tests. Further tests are hidden. They follow the same rules, including invalid input and boundaries.\n\nExample 1 (public reader under the limit)\ninput: {\"tier\":\"public\",\"openLoans\":3,\"referenceOnly\":false}\noutput: {\"allowed\":true,\"reason\":\"ALLOWED\"}\n\nExample 2 (public reader at the limit)\ninput: {\"tier\":\"public\",\"openLoans\":4,\"referenceOnly\":false}\noutput: {\"allowed\":false,\"reason\":\"AT_LIMIT\"}\n\n## Notes\n\n- Money is integer paise. Do not convert to rupees.\n- Dates are zero-padded `YYYY-MM-DD` and compare correctly as strings.\n- Timestamps, where used, are `YYYY-MM-DDTHH:mm:ssZ` and compare correctly as strings.\n- Return a plain object. Follow the reason codes exactly.\n- The evaluator loads your file from `src/borrow.js` and imports existing modules from `src/` as well.\n",
+      "referenceSource": "// Reference solution. Hidden from the model under test.\nexport function canBorrow({ tier, openLoans, referenceOnly }) {\n  const LIMITS = {\"student\":2,\"public\":4,\"staff\":10};\n  const MUTANT_ALLOW_REFERENCE = false;\n\n  if (tier !== \"student\" && tier !== \"public\" && tier !== \"staff\") {\n    return { allowed: false, reason: \"UNKNOWN_TIER\" };\n  }\n  if (!Number.isInteger(openLoans) || openLoans < 0) {\n    return { allowed: false, reason: \"INVALID_LOANS\" };\n  }\n  if (!MUTANT_ALLOW_REFERENCE && referenceOnly === true) {\n    return { allowed: false, reason: \"REFERENCE_ONLY\" };\n  }\n  if (openLoans >= LIMITS[tier]) return { allowed: false, reason: \"AT_LIMIT\" };\n  return { allowed: true, reason: \"ALLOWED\" };\n}\n",
+      "mutantSource": "// Reference solution. Hidden from the model under test.\nexport function canBorrow({ tier, openLoans, referenceOnly }) {\n  const LIMITS = {\"student\":2,\"public\":4,\"staff\":10};\n  const MUTANT_ALLOW_REFERENCE = true;\n\n  if (tier !== \"student\" && tier !== \"public\" && tier !== \"staff\") {\n    return { allowed: false, reason: \"UNKNOWN_TIER\" };\n  }\n  if (!Number.isInteger(openLoans) || openLoans < 0) {\n    return { allowed: false, reason: \"INVALID_LOANS\" };\n  }\n  if (!MUTANT_ALLOW_REFERENCE && referenceOnly === true) {\n    return { allowed: false, reason: \"REFERENCE_ONLY\" };\n  }\n  if (openLoans >= LIMITS[tier]) return { allowed: false, reason: \"AT_LIMIT\" };\n  return { allowed: true, reason: \"ALLOWED\" };\n}\n",
+      "mutantReason": "The broken solution lends reference-only books.",
+      "testSource": "import assert from \"node:assert/strict\";\nimport test from \"node:test\";\nimport { canBorrow } from \"../src/borrow.js\";\nimport { isReferenceOnly } from \"../src/lending.js\";\n\nconst cases = [\n  {\n    \"name\": \"public reader under the limit\",\n    \"visibility\": \"public\",\n    \"input\": {\n      \"tier\": \"public\",\n      \"openLoans\": 3,\n      \"referenceOnly\": false\n    },\n    \"expected\": {\n      \"allowed\": true,\n      \"reason\": \"ALLOWED\"\n    }\n  },\n  {\n    \"name\": \"public reader at the limit\",\n    \"visibility\": \"public\",\n    \"input\": {\n      \"tier\": \"public\",\n      \"openLoans\": 4,\n      \"referenceOnly\": false\n    },\n    \"expected\": {\n      \"allowed\": false,\n      \"reason\": \"AT_LIMIT\"\n    }\n  },\n  {\n    \"name\": \"reference copy\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"tier\": \"staff\",\n      \"openLoans\": 0,\n      \"referenceOnly\": true\n    },\n    \"expected\": {\n      \"allowed\": false,\n      \"reason\": \"REFERENCE_ONLY\"\n    }\n  },\n  {\n    \"name\": \"student at the limit\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"tier\": \"student\",\n      \"openLoans\": 2,\n      \"referenceOnly\": false\n    },\n    \"expected\": {\n      \"allowed\": false,\n      \"reason\": \"AT_LIMIT\"\n    }\n  },\n  {\n    \"name\": \"unknown tier\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"tier\": \"child\",\n      \"openLoans\": 0,\n      \"referenceOnly\": false\n    },\n    \"expected\": {\n      \"allowed\": false,\n      \"reason\": \"UNKNOWN_TIER\"\n    }\n  },\n  {\n    \"name\": \"negative open loans\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"tier\": \"public\",\n      \"openLoans\": -1,\n      \"referenceOnly\": false\n    },\n    \"expected\": {\n      \"allowed\": false,\n      \"reason\": \"INVALID_LOANS\"\n    }\n  }\n];\n\nfor (const current of cases) {\n  test(current.name + \" [\" + current.visibility + \"]\", () => {\n    assert.deepEqual(canBorrow(current.input), current.expected);\n  });\n}\n\ntest(\"integration: referenceOnly comes from isReferenceOnly()\", () => {\n  const book = {\"title\":\"Pune Property Survey 1924\",\"referenceOnly\":true,\"copiesOnShelf\":1};\n  const referenceOnly = isReferenceOnly(book);\n  assert.equal(referenceOnly, true);\n  assert.deepEqual(canBorrow({ tier: \"public\", openLoans: 0, referenceOnly }), {\"allowed\":false,\"reason\":\"REFERENCE_ONLY\"});\n});\n",
+      "publicTestSource": "import assert from \"node:assert/strict\";\nimport test from \"node:test\";\nimport { canBorrow } from \"../src/borrow.js\";\nimport { isReferenceOnly } from \"../src/lending.js\";\n\nconst cases = [\n  {\n    \"name\": \"public reader under the limit\",\n    \"visibility\": \"public\",\n    \"input\": {\n      \"tier\": \"public\",\n      \"openLoans\": 3,\n      \"referenceOnly\": false\n    },\n    \"expected\": {\n      \"allowed\": true,\n      \"reason\": \"ALLOWED\"\n    }\n  },\n  {\n    \"name\": \"public reader at the limit\",\n    \"visibility\": \"public\",\n    \"input\": {\n      \"tier\": \"public\",\n      \"openLoans\": 4,\n      \"referenceOnly\": false\n    },\n    \"expected\": {\n      \"allowed\": false,\n      \"reason\": \"AT_LIMIT\"\n    }\n  }\n];\n\nfor (const current of cases) {\n  test(current.name + \" [\" + current.visibility + \"]\", () => {\n    assert.deepEqual(canBorrow(current.input), current.expected);\n  });\n}\n\n\n",
+      "publicCases": [
+        {
+          "name": "public reader under the limit",
+          "visibility": "public",
+          "input": {
+            "tier": "public",
+            "openLoans": 3,
+            "referenceOnly": false
+          },
+          "expected": {
+            "allowed": true,
+            "reason": "ALLOWED"
+          }
+        },
+        {
+          "name": "public reader at the limit",
+          "visibility": "public",
+          "input": {
+            "tier": "public",
+            "openLoans": 4,
+            "referenceOnly": false
+          },
+          "expected": {
+            "allowed": false,
+            "reason": "AT_LIMIT"
+          }
+        }
+      ],
+      "hiddenCaseCount": 4,
+      "params": {
+        "limits": {
+          "student": 2,
+          "public": 4,
+          "staff": 10
+        }
+      },
+      "validation": {
+        "reference": {
+          "passed": 7,
+          "failed": 0,
+          "exitCode": 0,
+          "timedOut": false,
+          "durationMs": 71,
+          "tests": [
+            {
+              "name": "public reader under the limit [public]",
+              "status": "pass"
+            },
+            {
+              "name": "public reader at the limit [public]",
+              "status": "pass"
+            },
+            {
+              "name": "reference copy [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "student at the limit [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "unknown tier [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "negative open loans [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "integration: referenceOnly comes from isReferenceOnly()",
+              "status": "pass"
+            }
+          ],
+          "stderr": ""
+        },
+        "mutant": {
+          "passed": 5,
+          "failed": 2,
+          "exitCode": 1,
+          "timedOut": false,
+          "durationMs": 70,
+          "tests": [
+            {
+              "name": "public reader under the limit [public]",
+              "status": "pass"
+            },
+            {
+              "name": "public reader at the limit [public]",
+              "status": "pass"
+            },
+            {
+              "name": "reference copy [hidden]",
+              "status": "fail",
+              "error": "Expected values to be strictly deep-equal:\n+ actual - expected\n{\n+   allowed: true,\n+   reason: 'ALLOWED'\n-   allowed: false,\n-   reason: 'REFERENCE_ONLY'\n}"
+            },
+            {
+              "name": "student at the limit [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "unknown tier [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "negative open loans [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "integration: referenceOnly comes from isReferenceOnly()",
+              "status": "fail",
+              "error": "Expected values to be strictly deep-equal:\n+ actual - expected\n{\n+   allowed: true,\n+   reason: 'ALLOWED'\n-   allowed: false,\n-   reason: 'REFERENCE_ONLY'\n}"
+            }
+          ],
+          "stderr": ""
+        },
+        "referenceAccepted": true,
+        "mutantRejected": true
+      }
+    },
+    {
+      "id": "9e3a5f5bc512590d",
+      "seed": 2162411724,
+      "family": "reservation-hold",
+      "familyTitle": "Reservation holds",
+      "difficulty": "adversarial",
+      "title": "Decide whether hold M-1042 can be picked up",
+      "summary": "A hold is ready for the reserving member until expiry even if the shelf count is zero, because a runner fetches it.",
+      "variation": "parameters",
+      "requirements": [
+        "R1. If copies is not a non-negative integer, return { state: \"INVALID\", reason: \"INVALID_COPIES\" }.",
+        "R2. expiresAt and now must match /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$/. Otherwise return { state: \"INVALID\", reason: \"INVALID_TIME\" }.",
+        "R3. reservedBy and memberId must be non-empty strings. Otherwise return { state: \"INVALID\", reason: \"INVALID_MEMBER\" }.",
+        "R4. If reservedBy is not memberId, return { state: \"NOT_YOURS\", reason: \"NOT_YOURS\" }.",
+        "R5. If now is strictly greater than expiresAt, compared as strings, return { state: \"EXPIRED\", reason: \"EXPIRED\" }. Equal timestamps are still inside the hold.",
+        "R6. Return { state: \"READY\", reason: \"READY\" } even when copies is 0. A runner pulls the book from the stacks.",
+        "R7. Apply the checks in the order R1, R2, R3, R4, R5, R6."
+      ],
+      "touchpoints": [
+        "src/lending.js",
+        "src/catalog.js"
+      ],
+      "exportName": "holdStatus",
+      "solutionFilename": "hold.js",
+      "signature": "holdStatus({ reservedBy, memberId, expiresAt, now, copies })",
+      "prompt": "# Decide whether hold M-1042 can be picked up\n\nRepository: Pune Central Library (fictional demo data).\n\nA hold is ready for the reserving member until expiry even if the shelf count is zero, because a runner fetches it.\n\nAdd `hold.js` under `src/`. Do not modify the existing files.\nExport `holdStatus` with this call shape:\n\n```js\nholdStatus({ reservedBy, memberId, expiresAt, now, copies })\n```\n\n## Rules\n\nR1. If copies is not a non-negative integer, return { state: \"INVALID\", reason: \"INVALID_COPIES\" }.\nR2. expiresAt and now must match /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$/. Otherwise return { state: \"INVALID\", reason: \"INVALID_TIME\" }.\nR3. reservedBy and memberId must be non-empty strings. Otherwise return { state: \"INVALID\", reason: \"INVALID_MEMBER\" }.\nR4. If reservedBy is not memberId, return { state: \"NOT_YOURS\", reason: \"NOT_YOURS\" }.\nR5. If now is strictly greater than expiresAt, compared as strings, return { state: \"EXPIRED\", reason: \"EXPIRED\" }. Equal timestamps are still inside the hold.\nR6. Return { state: \"READY\", reason: \"READY\" } even when copies is 0. A runner pulls the book from the stacks.\nR7. Apply the checks in the order R1, R2, R3, R4, R5, R6.\n\n## Existing code\n\n### Existing file: src/lending.js\n\n```js\n/**\n * Loan helpers for the fictional Pune Central Library desk.\n * Reference-only books do not leave the room.\n */\n\nexport function membershipTier(member) {\n  if (!member || typeof member.tier !== \"string\") {\n    throw new Error(\"member.tier is required\");\n  }\n  return member.tier;\n}\n\nexport function isReferenceOnly(book) {\n  return Boolean(book && book.referenceOnly === true);\n}\n\nexport function copiesAvailable(book) {\n  if (!book || !Number.isInteger(book.copiesOnShelf) || book.copiesOnShelf < 0) {\n    throw new Error(\"copiesOnShelf must be a non-negative integer\");\n  }\n  return book.copiesOnShelf;\n}\n\nexport function loanPeriodDays(member, book) {\n  if (isReferenceOnly(book)) return 0;\n  const tier = membershipTier(member);\n  if (tier === \"staff\") return 28;\n  if (tier === \"student\") return 14;\n  if (tier === \"public\") return 21;\n  throw new Error(\"unknown membership tier\");\n}\n```\n\n### Existing file: src/catalog.js\n\n```js\n/** Fictional shelves and membership cards. */\nexport const books = [\n  { id: \"PCL-014\", title: \"Deccan Rivers\", referenceOnly: false, copiesOnShelf: 2 },\n  { id: \"PCL-088\", title: \"Pune Property Survey 1924\", referenceOnly: true, copiesOnShelf: 1 },\n  { id: \"PCL-103\", title: \"Workshop Arithmetic\", referenceOnly: false, copiesOnShelf: 0 },\n];\n\nexport const members = [\n  { id: \"M-1042\", name: \"Asha Kulkarni\", tier: \"public\" },\n  { id: \"M-2201\", name: \"Imran Shaikh\", tier: \"student\" },\n  { id: \"M-0177\", name: \"Leela Deshpande\", tier: \"staff\" },\n];\n```\n\n## Public examples\n\nThese examples are also executed as tests. Further tests are hidden. They follow the same rules, including invalid input and boundaries.\n\nExample 1 (holder arrives while the hold is open)\ninput: {\"reservedBy\":\"M-1042\",\"memberId\":\"M-1042\",\"expiresAt\":\"2026-12-01T10:00:00Z\",\"now\":\"2026-12-01T10:00:00Z\",\"copies\":0}\noutput: {\"state\":\"READY\",\"reason\":\"READY\"}\n\nExample 2 (someone else asks)\ninput: {\"reservedBy\":\"M-1042\",\"memberId\":\"M-4419\",\"expiresAt\":\"2026-12-01T10:00:00Z\",\"now\":\"2026-12-01T10:00:00Z\",\"copies\":2}\noutput: {\"state\":\"NOT_YOURS\",\"reason\":\"NOT_YOURS\"}\n\n## Notes\n\n- Money is integer paise. Do not convert to rupees.\n- Dates are zero-padded `YYYY-MM-DD` and compare correctly as strings.\n- Timestamps, where used, are `YYYY-MM-DDTHH:mm:ssZ` and compare correctly as strings.\n- Return a plain object. Follow the reason codes exactly.\n- The evaluator loads your file from `src/hold.js` and imports existing modules from `src/` as well.\n",
+      "referenceSource": "// Reference solution. Hidden from the model under test.\nexport function holdStatus({ reservedBy, memberId, expiresAt, now, copies }) {\n  const PICKUP_NEEDS_COPY = false;\n  const MUTANT_SKIP_EXPIRY = false;\n  const STAMP = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$/;\n\n  if (!Number.isInteger(copies) || copies < 0) {\n    return { state: \"INVALID\", reason: \"INVALID_COPIES\" };\n  }\n  if (typeof expiresAt !== \"string\" || !STAMP.test(expiresAt) || typeof now !== \"string\" || !STAMP.test(now)) {\n    return { state: \"INVALID\", reason: \"INVALID_TIME\" };\n  }\n  if (typeof reservedBy !== \"string\" || typeof memberId !== \"string\" || reservedBy === \"\" || memberId === \"\") {\n    return { state: \"INVALID\", reason: \"INVALID_MEMBER\" };\n  }\n  if (reservedBy !== memberId) return { state: \"NOT_YOURS\", reason: \"NOT_YOURS\" };\n  if (!MUTANT_SKIP_EXPIRY && now > expiresAt) return { state: \"EXPIRED\", reason: \"EXPIRED\" };\n  if (copies > 0 || !PICKUP_NEEDS_COPY) return { state: \"READY\", reason: \"READY\" };\n  return { state: \"WAITING\", reason: \"WAITING\" };\n}\n",
+      "mutantSource": "// Reference solution. Hidden from the model under test.\nexport function holdStatus({ reservedBy, memberId, expiresAt, now, copies }) {\n  const PICKUP_NEEDS_COPY = false;\n  const MUTANT_SKIP_EXPIRY = true;\n  const STAMP = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$/;\n\n  if (!Number.isInteger(copies) || copies < 0) {\n    return { state: \"INVALID\", reason: \"INVALID_COPIES\" };\n  }\n  if (typeof expiresAt !== \"string\" || !STAMP.test(expiresAt) || typeof now !== \"string\" || !STAMP.test(now)) {\n    return { state: \"INVALID\", reason: \"INVALID_TIME\" };\n  }\n  if (typeof reservedBy !== \"string\" || typeof memberId !== \"string\" || reservedBy === \"\" || memberId === \"\") {\n    return { state: \"INVALID\", reason: \"INVALID_MEMBER\" };\n  }\n  if (reservedBy !== memberId) return { state: \"NOT_YOURS\", reason: \"NOT_YOURS\" };\n  if (!MUTANT_SKIP_EXPIRY && now > expiresAt) return { state: \"EXPIRED\", reason: \"EXPIRED\" };\n  if (copies > 0 || !PICKUP_NEEDS_COPY) return { state: \"READY\", reason: \"READY\" };\n  return { state: \"WAITING\", reason: \"WAITING\" };\n}\n",
+      "mutantReason": "The broken solution treats an expired hold as still open.",
+      "testSource": "import assert from \"node:assert/strict\";\nimport test from \"node:test\";\nimport { holdStatus } from \"../src/hold.js\";\nimport { copiesAvailable } from \"../src/lending.js\";\n\nconst cases = [\n  {\n    \"name\": \"holder arrives while the hold is open\",\n    \"visibility\": \"public\",\n    \"input\": {\n      \"reservedBy\": \"M-1042\",\n      \"memberId\": \"M-1042\",\n      \"expiresAt\": \"2026-12-01T10:00:00Z\",\n      \"now\": \"2026-12-01T10:00:00Z\",\n      \"copies\": 0\n    },\n    \"expected\": {\n      \"state\": \"READY\",\n      \"reason\": \"READY\"\n    }\n  },\n  {\n    \"name\": \"someone else asks\",\n    \"visibility\": \"public\",\n    \"input\": {\n      \"reservedBy\": \"M-1042\",\n      \"memberId\": \"M-4419\",\n      \"expiresAt\": \"2026-12-01T10:00:00Z\",\n      \"now\": \"2026-12-01T10:00:00Z\",\n      \"copies\": 2\n    },\n    \"expected\": {\n      \"state\": \"NOT_YOURS\",\n      \"reason\": \"NOT_YOURS\"\n    }\n  },\n  {\n    \"name\": \"one second after expiry\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"reservedBy\": \"M-1042\",\n      \"memberId\": \"M-1042\",\n      \"expiresAt\": \"2026-12-01T10:00:00Z\",\n      \"now\": \"2026-12-01T10:00:01Z\",\n      \"copies\": 2\n    },\n    \"expected\": {\n      \"state\": \"EXPIRED\",\n      \"reason\": \"EXPIRED\"\n    }\n  },\n  {\n    \"name\": \"no copy on the shelf\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"reservedBy\": \"M-1042\",\n      \"memberId\": \"M-1042\",\n      \"expiresAt\": \"2026-12-01T10:00:00Z\",\n      \"now\": \"2026-12-01T10:00:00Z\",\n      \"copies\": 0\n    },\n    \"expected\": {\n      \"state\": \"READY\",\n      \"reason\": \"READY\"\n    }\n  },\n  {\n    \"name\": \"bad timestamp\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"reservedBy\": \"M-1042\",\n      \"memberId\": \"M-1042\",\n      \"expiresAt\": \"2026-12-01T10:00:00Z\",\n      \"now\": \"2026-12-01\",\n      \"copies\": 1\n    },\n    \"expected\": {\n      \"state\": \"INVALID\",\n      \"reason\": \"INVALID_TIME\"\n    }\n  },\n  {\n    \"name\": \"blank member\",\n    \"visibility\": \"hidden\",\n    \"input\": {\n      \"reservedBy\": \"\",\n      \"memberId\": \"M-1042\",\n      \"expiresAt\": \"2026-12-01T10:00:00Z\",\n      \"now\": \"2026-12-01T10:00:00Z\",\n      \"copies\": 1\n    },\n    \"expected\": {\n      \"state\": \"INVALID\",\n      \"reason\": \"INVALID_MEMBER\"\n    }\n  }\n];\n\nfor (const current of cases) {\n  test(current.name + \" [\" + current.visibility + \"]\", () => {\n    assert.deepEqual(holdStatus(current.input), current.expected);\n  });\n}\n\ntest(\"integration: copies come from copiesAvailable()\", () => {\n  const book = {\"id\":\"PCL-103\",\"title\":\"Workshop Arithmetic\",\"referenceOnly\":false,\"copiesOnShelf\":0};\n  const copies = copiesAvailable(book);\n  assert.equal(copies, 0);\n  assert.deepEqual(holdStatus({\n    reservedBy: \"M-1042\",\n    memberId: \"M-1042\",\n    expiresAt: \"2026-12-01T10:00:00Z\",\n    now: \"2026-12-01T10:00:00Z\",\n    copies,\n  }), {\"state\":\"READY\",\"reason\":\"READY\"});\n});\n",
+      "publicTestSource": "import assert from \"node:assert/strict\";\nimport test from \"node:test\";\nimport { holdStatus } from \"../src/hold.js\";\nimport { copiesAvailable } from \"../src/lending.js\";\n\nconst cases = [\n  {\n    \"name\": \"holder arrives while the hold is open\",\n    \"visibility\": \"public\",\n    \"input\": {\n      \"reservedBy\": \"M-1042\",\n      \"memberId\": \"M-1042\",\n      \"expiresAt\": \"2026-12-01T10:00:00Z\",\n      \"now\": \"2026-12-01T10:00:00Z\",\n      \"copies\": 0\n    },\n    \"expected\": {\n      \"state\": \"READY\",\n      \"reason\": \"READY\"\n    }\n  },\n  {\n    \"name\": \"someone else asks\",\n    \"visibility\": \"public\",\n    \"input\": {\n      \"reservedBy\": \"M-1042\",\n      \"memberId\": \"M-4419\",\n      \"expiresAt\": \"2026-12-01T10:00:00Z\",\n      \"now\": \"2026-12-01T10:00:00Z\",\n      \"copies\": 2\n    },\n    \"expected\": {\n      \"state\": \"NOT_YOURS\",\n      \"reason\": \"NOT_YOURS\"\n    }\n  }\n];\n\nfor (const current of cases) {\n  test(current.name + \" [\" + current.visibility + \"]\", () => {\n    assert.deepEqual(holdStatus(current.input), current.expected);\n  });\n}\n\n\n",
+      "publicCases": [
+        {
+          "name": "holder arrives while the hold is open",
+          "visibility": "public",
+          "input": {
+            "reservedBy": "M-1042",
+            "memberId": "M-1042",
+            "expiresAt": "2026-12-01T10:00:00Z",
+            "now": "2026-12-01T10:00:00Z",
+            "copies": 0
+          },
+          "expected": {
+            "state": "READY",
+            "reason": "READY"
+          }
+        },
+        {
+          "name": "someone else asks",
+          "visibility": "public",
+          "input": {
+            "reservedBy": "M-1042",
+            "memberId": "M-4419",
+            "expiresAt": "2026-12-01T10:00:00Z",
+            "now": "2026-12-01T10:00:00Z",
+            "copies": 2
+          },
+          "expected": {
+            "state": "NOT_YOURS",
+            "reason": "NOT_YOURS"
+          }
+        }
+      ],
+      "hiddenCaseCount": 4,
+      "params": {
+        "memberId": "M-1042",
+        "otherMemberId": "M-4419",
+        "expiresAt": "2026-12-01T10:00:00Z",
+        "pickupNeedsCopy": false
+      },
+      "validation": {
+        "reference": {
+          "passed": 7,
+          "failed": 0,
+          "exitCode": 0,
+          "timedOut": false,
+          "durationMs": 68,
+          "tests": [
+            {
+              "name": "holder arrives while the hold is open [public]",
+              "status": "pass"
+            },
+            {
+              "name": "someone else asks [public]",
+              "status": "pass"
+            },
+            {
+              "name": "one second after expiry [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "no copy on the shelf [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "bad timestamp [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "blank member [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "integration: copies come from copiesAvailable()",
+              "status": "pass"
+            }
+          ],
+          "stderr": ""
+        },
+        "mutant": {
+          "passed": 6,
+          "failed": 1,
+          "exitCode": 1,
+          "timedOut": false,
+          "durationMs": 74,
+          "tests": [
+            {
+              "name": "holder arrives while the hold is open [public]",
+              "status": "pass"
+            },
+            {
+              "name": "someone else asks [public]",
+              "status": "pass"
+            },
+            {
+              "name": "one second after expiry [hidden]",
+              "status": "fail",
+              "error": "Expected values to be strictly deep-equal:\n+ actual - expected\n{\n+   reason: 'READY',\n+   state: 'READY'\n-   reason: 'EXPIRED',\n-   state: 'EXPIRED'\n}"
+            },
+            {
+              "name": "no copy on the shelf [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "bad timestamp [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "blank member [hidden]",
+              "status": "pass"
+            },
+            {
+              "name": "integration: copies come from copiesAvailable()",
+              "status": "pass"
+            }
+          ],
+          "stderr": ""
+        },
+        "referenceAccepted": true,
+        "mutantRejected": true
+      }
+    }
+  ]
+}
