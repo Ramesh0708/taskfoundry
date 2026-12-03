@@ -128,7 +128,3 @@ The evaluator-pack download is the full batch, including hidden tests and the re
 - [samples/pune-library-seed-42.json](samples/pune-library-seed-42.json)
 
 Those counts describe that run. They are not a general accuracy figure, and no coding model was scored to produce them.
-
-## Submission write-up
-
-Paste-ready form text, and the list of things only a person can supply (account, demo video, deck, deploy URL), are in [SUBMISSION.md](SUBMISSION.md).
