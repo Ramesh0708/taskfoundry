@@ -37,8 +37,15 @@ test("discount and GST oracles keep the documented boundaries", () => {
 });
 
 test("a missing model key stays on the template", async () => {
-  const previous = process.env.LLM_API_KEY;
-  delete process.env.LLM_API_KEY;
+  const keys = [
+    "LLM_API_KEY",
+    "LLM_PROVIDER",
+    "OPENAI_API_KEY",
+    "XAI_API_KEY",
+    "ANTHROPIC_API_KEY",
+  ] as const;
+  const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
+  for (const key of keys) delete process.env[key];
   try {
     const result = await rewritePrompt("Export quoteDiscount.\nR1. Keep this line.", [
       "quoteDiscount",
@@ -48,7 +55,10 @@ test("a missing model key stays on the template", async () => {
     assert.equal(result.model, null);
     assert.match(result.prompt, /quoteDiscount/);
   } finally {
-    if (previous !== undefined) process.env.LLM_API_KEY = previous;
+    for (const key of keys) {
+      const value = previous[key];
+      if (value !== undefined) process.env[key] = value;
+    }
   }
 });
 

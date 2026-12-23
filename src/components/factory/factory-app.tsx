@@ -408,8 +408,8 @@ export function FactoryApp() {
                   <span className="font-medium">Rewrite prompts with a model</span>
                   <span className="block text-muted-foreground">
                     {llmConfigured
-                      ? "LLM_API_KEY is set. Tests still come from the spec. A rewrite that drops a rule is discarded."
-                      : "LLM_API_KEY is not set, so the template prompt is kept even if this box is checked."}
+                      ? "A model API key is set. Tests still come from the spec. A rewrite that drops a rule is discarded."
+                      : "No model API key is set, so the template prompt is kept even if this box is checked."}
                   </span>
                 </span>
               </label>
