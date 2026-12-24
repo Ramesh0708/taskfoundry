@@ -2,12 +2,14 @@
   "name": "taskfoundry",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "dev": "next dev --turbopack -H 0.0.0.0 -p 43127",
     "build": "next build --turbopack",
     "start": "next start -H 0.0.0.0 -p 43127",
     "lint": "eslint",
-    "test": "tsx --test test/factory.test.ts",
+    "test": "tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit",
     "sample": "tsx scripts/write-sample.ts"
   },
   "dependencies": {

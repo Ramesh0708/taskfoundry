@@ -58,7 +58,7 @@ Repeatability: the batch is compiled twice. A SHA-256 covers parameters, require
 
 Variation: eight families, four on each codebase. The seed shuffles which families appear and draws their parameters. Seed 42 and seed 43 do not produce the same discount parameters. The UI says so only after it has compared them.
 
-Optional model: set `LLM_API_KEY` and tick “Rewrite prompts with a model”. The app calls an OpenAI-compatible `POST /chat/completions` endpoint (`LLM_BASE_URL`, `LLM_MODEL`). If the reply drops a requirement line, the filename, or the export name, the template prompt is kept. Tests and the reference solution are never taken from the model. With no key, no request is sent. The checked-in samples were produced with no key.
+Optional model: set a key and tick “Rewrite prompts with a model”. `LLM_PROVIDER` selects OpenAI, Grok, or Claude. OpenAI and Grok use an OpenAI-compatible `POST /chat/completions` call. Claude uses the Anthropic Messages API. If the reply drops a requirement line, the filename, or the export name, the template prompt is kept. Tests and the reference solution are never taken from the model. With no key, no request is sent. The checked-in samples were produced with no key.
 
 ## Architecture
 
@@ -70,7 +70,7 @@ src/lib/factory/specs.ts      families, rules, cases, reference source
 src/lib/factory/oracles.ts    expected outputs for those cases
 src/lib/factory/runner.ts     copies the fixture, runs node --test
 src/lib/factory/generate.ts   batch, repeat hash, validation
-src/lib/factory/llm.ts        optional prompt rewrite
+src/lib/factory/llm.ts        optional prompt rewrite (OpenAI, Grok, Claude)
 src/app/api/codebases         what the analyzer found
 src/app/api/generate          build and validate a batch
 src/app/api/evaluate          rerun reference, mutant, or pasted code
@@ -107,13 +107,33 @@ Regenerate the checked-in sample packs:
 npm run sample
 ```
 
-Optional model rewrite, in `.env.local` (see `.env.example`):
+Optional model rewrite, in `.env.local` (see `.env.example`). Leave every key empty to keep template mode.
+
+OpenAI (default when a shared `LLM_API_KEY` is set and `LLM_PROVIDER` is unset):
 
 ```bash
-LLM_API_KEY=your-key
-LLM_BASE_URL=https://api.openai.com/v1
-LLM_MODEL=gpt-4o-mini
+LLM_PROVIDER=openai
+LLM_API_KEY=your-openai-key
+# or OPENAI_API_KEY=your-openai-key
 ```
+
+Grok (xAI), OpenAI-compatible endpoint `https://api.x.ai/v1`:
+
+```bash
+LLM_PROVIDER=grok
+LLM_API_KEY=your-xai-key
+# or XAI_API_KEY=your-xai-key
+```
+
+Claude (Anthropic Messages API):
+
+```bash
+LLM_PROVIDER=claude
+LLM_API_KEY=your-anthropic-key
+# or ANTHROPIC_API_KEY=your-anthropic-key
+```
+
+`LLM_BASE_URL` and `LLM_MODEL` override the provider defaults when you need a proxy or a different model. Do not commit `.env.local`.
 
 On the page: choose Narmada Mart, leave seed 42 and four tasks, choose Generate and validate. The strip should show reference 4/4, mutants 4/4, four families, and a matching repeat hash. Open a task and run the reference, then the broken solution. Switch to Pune Central Library and generate again.
 
@@ -128,3 +148,7 @@ The evaluator-pack download is the full batch, including hidden tests and the re
 - [samples/pune-library-seed-42.json](samples/pune-library-seed-42.json)
 
 Those counts describe that run. They are not a general accuracy figure, and no coding model was scored to produce them.
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE). Copyright (c) 2026 Ramesh Choudhary.
